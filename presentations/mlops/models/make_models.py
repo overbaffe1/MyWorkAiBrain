@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "schumpeter", "models"))
 sys.path.append(os.path.join(HERE, "..", "..", "cantillon", "models"))
 import make_models as mm
-from make_models import bpy, Vector, M, box, cyl, sphere, torus, tube
+from make_models import bpy, Vector, M, box, cyl, sphere, torus, tube, finish
 from rig import Rig, export_rigged, wave
 mm.OUT = os.path.join(HERE, "glb")
 os.makedirs(mm.OUT, exist_ok=True)
@@ -17,8 +17,8 @@ def base():
     return Rig()
 
 
-def bar(name, x, y, z, sx, sy, sz, mat="cyan", bevel=.025):
-    return box(name, (sx, sy, sz), (x, y, z), mat, bevel)
+def bar(name, x, y, z, sx, sy, sz, mat="cyan", bevel=.025, rot=(0,0,0)):
+    return box(name, (sx, sy, sz), (x, y, z), mat, bevel, rot=rot)
 
 
 def lit(rig, name, loc, r=.055, mat="glow", parent="root"):
@@ -27,26 +27,64 @@ def lit(rig, name, loc, r=.055, mat="glow", parent="root"):
     rig.take(mark, name, head=loc, parent=parent)
 
 
+
+def cone(name, r1, r2, depth, loc, mat, vertices=12):
+    bpy.ops.mesh.primitive_cone_add(vertices=vertices, radius1=r1, radius2=r2, depth=depth, location=loc)
+    o=bpy.context.active_object; o.name=name
+    return finish(o,mat,25,.012)
+
+
+def fan(name,x,y,z,r=.20,mat="cyan",blades=7):
+    torus(name+"_shroud",r,.018,(x,y,z),"steel",seg=48,mseg=8)
+    for k in range(blades):
+        a=TAU*k/blades
+        box(name+"_blade",(.055,r*.65,.018),(x+.04*math.cos(a),y+.04*math.sin(a),z),mat,.008,rot=(0,0,a+.28))
+    sphere(name+"_hub",.052,(x,y,z+.018),"glow",16,10)
+
 def loop_engine():
-    r = base()
-    cyl("plinth", 1.05, .12, (0,0,-.55), "navy", bevel=.025)
-    torus("outer_track", .88, .025, (0,0,-.28), "steel", seg=80, mseg=10)
-    torus("inner_track", .58, .018, (0,0,.15), "teal", seg=72, mseg=8)
-    sphere("core", .31, (0,0,.05), "silicon", 40, 24)
-    torus("core_halo", .37, .025, (0,0,.08), "glow", seg=64, mseg=10)
-    names = ["DATA", "TRAIN", "TEST", "SHIP", "WATCH"]
-    colors = ["cyan", "brass", "green", "ember", "glow"]
-    for i, (label, mat) in enumerate(zip(names, colors)):
-        a = TAU*i/5
-        p = (math.cos(a)*.88, math.sin(a)*.88, -.18)
-        bar("station_"+str(i), *p, .24, .24, .18, mat, .03)
-        lit(r, "beacon_"+str(i), (p[0],p[1],.02), .045, mat)
-    mark = r.mark()
-    sphere("satellite", .105, (.88,0,-.18), "glow", 24, 16)
-    r.take(mark, "orbit", head=(0,0,-.18))
+    """A three-dimensional infinity route: data, training, release and feedback."""
+    r=base()
+    box("infinity_foundation",(1.90,1.24,.13),(0,0,-.52),"navy",.055)
+    # Three woven signal paths follow a raised figure-eight instead of a flat circular rail.
+    pts=[]
+    for i in range(121):
+        a=TAU*i/120
+        pts.append((.86*math.sin(a),.43*math.sin(2*a),-.02+.17*math.cos(a)))
+    for offset,rad,mat in [(0,.032,"cyan"),(.065,.018,"glow"),(-.065,.018,"teal")]:
+        tube("infinity_signal",[(x,y,z+offset) for x,y,z in pts],rad,mat,res=4,smooth_curve=False)
+    # A compact compute prism at the crossover, surrounded by a segmented light crown.
+    cyl("compute_spindle",.25,.46,(0,0,-.03),"silicon",seg=8,bevel=.025)
+    cyl("spindle_cap",.31,.065,(0,0,.22),"brass",seg=8,bevel=.015)
+    for i in range(12):
+        a=TAU*i/12
+        sphere("crown_pixel"+str(i),.028,(.32*math.cos(a),.32*math.sin(a),.265),"glow" if i%3==0 else "cyan",12,8)
+    # Six purposeful stations along the loop, with different silhouettes.
+    for i,a in enumerate([0,TAU/6,2*TAU/6,3*TAU/6,4*TAU/6,5*TAU/6]):
+        x,y=.86*math.sin(a),.43*math.sin(2*a); z=-.02+.17*math.cos(a)
+        box("station_mount"+str(i),(.30,.25,.09),(x,y,z+.13),"steel",.02)
+        if i==0:
+            cyl("data_vault",.105,.22,(x,y,z+.27),"teal",seg=12,bevel=.02)
+            for dz in [-.07,0,.07]: torus("vault_seam",.11,.012,(x,y,z+.27+dz),"cyan",seg=28,mseg=6)
+        elif i==1:
+            box("feature_gate",(.20,.13,.22),(x,y,z+.26),"brass",.018)
+            for k in range(3): bar("gate_bar",x-.055+k*.055,y-.074,z+.26,.018,.012,.13,"ivory",.003)
+        elif i==2:
+            box("gpu_die",(.22,.18,.13),(x,y,z+.24),"navy",.02)
+            for k in range(4): fan("microfan",x-.07+k*.047,y,z+.32,.033,"cyan",5)
+        elif i==3:
+            cyl("registry_seal",.11,.10,(x,y,z+.24),"green",seg=6,bevel=.014)
+            torus("seal_ring",.14,.012,(x,y,z+.31),"glow",seg=32,mseg=6)
+        elif i==4:
+            box("serving_pod",(.18,.15,.24),(x,y,z+.29),"silicon",.02)
+            for k in range(3): bar("pod_vent",x,y-.081,z+.22+k*.055,.10,.012,.012,"cyan",.003)
+        else:
+            box("monitor_face",(.20,.03,.16),(x,y-.08,z+.27),"navy",.012)
+            tube("metric_trace",[(x-.07,y-.10,z+.23),(x-.025,y-.10,z+.31),(x+.015,y-.10,z+.25),(x+.07,y-.10,z+.34)],.009,"glow",res=2,smooth_curve=False)
+    mark=r.mark(); sphere("loop_packet",.065,(0,0,.34),"glow",18,10); r.take(mark,"loop_packet",head=(0,0,.34))
     def anim(t):
-        return {"orbit":{"rot":[((0,0,1),360*t)]}, "root":{"rot":[((0,0,1), 2*math.sin(TAU*t))]}}
-    export_rigged("lifecycle", r, anim, 5.0)
+        a=TAU*t
+        return {"loop_packet":{"loc":(.84*math.sin(a),.41*math.sin(2*a),-.13+.17*math.cos(a))},"compute_spindle":{"rot":[((0,0,1),360*t)]}}
+    export_rigged("lifecycle",r,anim,5.0)
 
 
 def lake():
@@ -97,22 +135,42 @@ def pipeline():
 
 
 def gpu():
+    """A high-detail accelerator board: twin turbines, fin stack, die and live compute lanes."""
     r=base()
-    bar("board",0,0,-.46,1.65,1.22,.10,"green",.04)
-    bar("gpu_body",0,0,-.12,1.18,.88,.50,"silicon",.05)
-    bar("chip",0,0,.18,.62,.62,.18,"navy",.025)
-    bar("die",0,0,.285,.40,.40,.04,"cyan",.018)
-    for i in range(8):
-        for side in [-1,1]:
-            x=side*.39
-            bar("pin",x,(i-3.5)*.075,.21,.11,.035,.035,"brass",.009)
+    box("pcb",(1.72,1.20,.10),(0,0,-.49),"green",.035)
+    # Gold edge connector and board traces.
+    for i in range(12): bar("edge_contact",-.62+i*.112,-.61,-.405,.07,.035,.018,"brass",.004)
+    for x in [-.67,.67]:
+        for j in range(5): bar("pcb_trace",x,-.36+j*.16,-.425,.035,.36,.012,"teal",.004)
+    # Central stacked package and luminous die.
+    box("accelerator_package",(1.06,.82,.34),(0,0,-.16),"silicon",.05)
+    box("interposer",(.76,.64,.10),(0,0,.06),"brass",.025)
+    box("compute_die",(.60,.48,.16),(0,0,.17),"navy",.025)
+    box("die_glass",(.48,.36,.025),(0,0,.263),"cyan",.015)
+    # Laser-like routing around the die, in four color-coded banks.
     for i in range(4):
-        x=-.52+i*.35
-        bar("memory"+str(i),x,.52,-.10,.22,.18,.34,"teal",.02)
-        mark=r.mark(); sphere("compute"+str(i),.075,(x,-.55,-.04),"glow",18,10)
-        r.take(mark,"compute"+str(i),head=(x,-.55,-.04))
+        x=-.18+i*.12
+        bar("die_lane",x,0,.282,.018,.31,.012,"glow" if i==1 else "ivory",.004)
+    for side in [-1,1]:
+        for i in range(5):
+            y=-.30+i*.15
+            box("hbm_stack",(.19,.14,.28),(side*.64,y,-.15),"teal",.018)
+            bar("hbm_cap",side*.64,y,-.002,.14,.10,.018,"cyan",.006)
+    # Pair of dramatic cooling turbines and heatsink fins.
+    for x in [-.42,.42]:
+        fan("turbine",x,.02,.38,.22,"cyan",9)
+        torus("turbine_glow",.245,.009,(x,.02,.395),"glow",seg=48,mseg=6)
+    for i in range(13):
+        x=-.56+i*.093
+        bar("heatsink_fin",x,.49,.06,.035,.28,.36,"steel",.006)
+        bar("fin_highlight",x,.49,.246,.012,.24,.012,"cyan",.003)
+    # Pulsing edge compute cores.
+    for i in range(4):
+        x=-.45+i*.30; mark=r.mark()
+        sphere("compute_core"+str(i),.055,(x,-.46,-.32),"glow",16,10)
+        r.take(mark,"compute"+str(i),head=(x,-.46,-.32))
     def anim(t):
-        return {"compute"+str(i):{"scale": .75+.3*(.5+.5*math.sin(TAU*(t+i/4)))} for i in range(4)}
+        return {"compute"+str(i):{"scale":.7+.5*(.5+.5*math.sin(TAU*(t+i/4)))} for i in range(4)}
     export_rigged("gpu",r,anim,4.0)
 
 
@@ -141,21 +199,35 @@ def registry():
 
 
 def serving():
+    """Three inference servers in an open rack with fiber uplinks and animated requests."""
     r=base()
-    bar("rack_base",0,0,-.48,1.8,1.0,.12,"navy",.04)
-    for j,x in enumerate([-.55,0,.55]):
-        bar("pod"+str(j),x,0,-.02,.42,.68,.78,"silicon",.04)
-        for k in range(3):
-            bar("slot"+str(j)+"_"+str(k),x,-.35,-.25+k*.22,.26,.035,.075,"teal",.008)
-            lit(r,"podled"+str(j)+"_"+str(k),(x+.14,-.38,-.25+k*.22),.022,"glow" if (j+k)%2==0 else "cyan")
-        torus("podhalo"+str(j),.28,.018,(x,0,.46),"cyan" if j<2 else "green",seg=48,mseg=8)
-    # moving request lights across the three tiers
-    for i in range(3):
-        x=-.55+i*.55
-        mark=r.mark(); sphere("request"+str(i),.07,(x,-.47,.61),"glow",20,12)
-        r.take(mark,"request"+str(i),head=(x,-.47,.61))
-    def anim(t):
-        return {"request"+str(i):{"loc":(.0,.12*math.sin(TAU*(t+i/3)),.055*math.cos(TAU*(t+i/3)))} for i in range(3)}
+    box("rack_foot",(1.86,.94,.13),(0,0,-.51),"navy",.04)
+    # Open-frame rails make the equipment read as a rack, not three isolated boxes.
+    for x in [-.79,.79]:
+        bar("rack_upright",x,0,.02,.055,.075,1.05,"steel",.012)
+        for z in [-.40,-.20,0,.20,.40]: sphere("rack_bolt",.042,(x,-.052,z),"brass",12,8)
+    for z in [-.45,.46]:
+        bar("rack_crossbar",0,0,z,1.68,.07,.055,"steel",.012)
+    for j,x in enumerate([-.52,0,.52]):
+        mat=["teal","silicon","green"][j]
+        box("server_chassis"+str(j),(.42,.64,.70),(x,0,-.02),mat,.035)
+        bar("server_face",x,-.329,-.02,.35,.025,.58,"navy",.012)
+        for k in range(6):
+            z=-.24+k*.085
+            bar("vent",x-.07,-.348,z,.11,.012,.018,"steel",.004)
+            sphere("drive_led",.018,(x+.12,-.35,z),"glow" if (k+j)%3==0 else "cyan",10,6)
+        for k in range(2):
+            cyl("fan_frame",.09,.025,(x-.10+k*.20,-.37,.29),"steel",rot=(math.pi/2,0,0),seg=24,bevel=.005)
+            torus("fan_led",.082,.008,(x-.10+k*.20,-.39,.29),"cyan",rot=(math.pi/2,0,0),seg=24,mseg=6)
+        bar("server_ear",x-.24,0,-.02,.04,.72,.78,"brass",.008)
+    # Curved fiber trunk fans out from the rack crown to each replica.
+    tube("fiber_trunk",[(-.68,.25,.49),(-.50,.34,.62),(0,.34,.66),(.50,.34,.62),(.68,.25,.49)],.025,"cyan",res=4)
+    for i,x in enumerate([-.52,0,.52]):
+        tube("fiber_drop",[(x,.34,.63),(x,.25,.48),(x,.15,.38)],.014,"glow" if i==1 else "teal",res=3)
+    # Three traveling request pulses, each skinned independently.
+    for i,x in enumerate([-.52,0,.52]):
+        mark=r.mark(); sphere("request"+str(i),.06,(x,-.42,.48),"glow",18,10); r.take(mark,"request"+str(i),head=(x,-.42,.48))
+    def anim(t): return {"request"+str(i):{"loc":(0,0,-.78*(.5-.5*math.cos(TAU*(t+i/3))))} for i in range(3)}
     export_rigged("serving",r,anim,4.5)
 
 
@@ -179,38 +251,75 @@ def canary():
 
 
 def monitor():
+    """A floating telemetry console with a raised live trace and a physical alert gauge."""
     r=base()
-    bar("dashboard",0,0,-.18,1.75,.16,1.15,"navy",.045)
-    # plot frame and grid
-    for i in range(4): bar("grid"+str(i),0,-.095,-.57+i*.27,1.40,.025,.012,"steel",.003)
-    vals=[.24,.46,.36,.62,.52,.78,.66]
-    for i,h in enumerate(vals):
-        x=-.57+i*.19
-        bar("metric"+str(i),x,-.12,-.62+h/2,.11,.045,h,"cyan" if i<5 else "ember",.014)
-    torus("outer_gauge",.24,.028,(.57,-.12,.18),"steel",seg=48,mseg=10,rot=(math.pi/2,0,0))
-    mark=r.mark(); box("needle",(.035,.025,.25),(.57,-.17,.18),"glow",.01)
-    r.take(mark,"needle",head=(.57,-.17,.18))
-    sphere("gauge_center",.055,(.57,-.19,.18),"ivory",16,10)
-    for i in range(3): lit(r,"alert"+str(i),(-.56+i*.20,-.12,.53),.04,["green","green","ember"][i])
-    def anim(t):
-        return {"needle":{"rot":[((0,1,0),28*math.sin(TAU*t))]},"alert0":{"scale":1+.35*(.5+.5*math.sin(TAU*t))},"alert2":{"scale":1+.55*(.5+.5*math.sin(TAU*t))}}
+    box("console_shell",(1.78,.17,1.15),(0,0,-.12),"silicon",.055)
+    box("screen_bezel",(1.57,.05,.91),(0,-.112,-.11),"steel",.03)
+    box("screen",(1.48,.025,.82),(0,-.148,-.11),"navy",.02)
+    # Recessed grid and a bright extruded signal path.
+    for i in range(5): bar("grid_h",0,-.17,-.43+i*.16,1.34,.012,.008,"teal",.002)
+    for i in range(8): bar("grid_v",-.62+i*.177,-.17,-.11,.008,.012,.72,"teal",.002)
+    vals=[-.32,-.12,-.21,.06,-.08,.25,.12,.34]
+    trace=[(-.60+i*.17,-.19,vals[i]) for i in range(len(vals))]
+    tube("live_metric_trace",trace,.018,"cyan",res=4,smooth_curve=False)
+    for i,p in enumerate(trace): sphere("trace_node"+str(i),.025,p,"glow" if i==7 else "ivory",12,8)
+    # Alert dial mounted proud of the screen, with segmented bezel and animated needle.
+    x,y,z=.55,-.22,.34
+    torus("alert_dial",.22,.035,(x,y,z),"brass",rot=(math.pi/2,0,0),seg=56,mseg=10)
+    for i in range(9):
+        a=math.radians(-135+i*33.75)
+        sphere("dial_tick",.018,(x+.18*math.sin(a),y-.02,z+.18*math.cos(a)),"glow" if i>6 else "ivory",10,6)
+    mark=r.mark(); box("needle",(.025,.025,.20),(x,y-.045,z+.08),"glow",.008); r.take(mark,"needle",head=(x,y-.05,z))
+    sphere("needle_hub",.044,(x,y-.07,z),"ivory",16,10)
+    for i in range(3):
+        lit(r,"alert"+str(i),(-.58+i*.20,-.20,.47),.035,["green","green","ember"][i])
+    # A small status beacon above the console.
+    cyl("beacon_stem",.025,.17,(.68,0,.55),"steel",seg=12)
+    mark=r.mark(); sphere("beacon",.065,(.68,0,.66),"ember",18,10); r.take(mark,"beacon",head=(.68,0,.66))
+    def anim(t): return {"needle":{"rot":[((0,1,0),28*math.sin(TAU*t))]},"alert0":{"scale":1+.35*(.5+.5*math.sin(TAU*t))},"alert2":{"scale":1+.55*(.5+.5*math.sin(TAU*t))},"beacon":{"scale":1+.25*(.5+.5*math.sin(TAU*t))}}
     export_rigged("monitor",r,anim,4)
 
 
 def retrain():
-    """Linear retraining line: data trigger, training station, evaluation gate, fresh model."""
+    """Automated retraining cell: data conveyor, articulated robot, compute wafer and release gate."""
     r=base()
-    box("line_base",(1.95,.85,.12),(0,0,-.49),"navy",.035)
-    for x,name,mat in [(-.63,"trigger","teal"),(0,"training","silicon"),(.63,"quality_gate","green")]:
-        box(name,(.43,.53,.50),(x,0,-.11),mat,.03)
-        bar(name+"_status",x,-.28,.02,.22,.025,.12,"glow" if name!="quality_gate" else "cyan",.01)
-        for k in range(3): bar(name+"_vent"+str(k),x-.12+k*.12,.27,-.12,.04,.016,.22,"steel",.004)
-    for x in [-.79,-.52,-.26,0,.26,.52,.79]: cyl("conveyor_roller",.05,.72,(x,0,-.36),"steel",rot=(math.pi/2,0,0),seg=16,bevel=.008)
-    for x in [-.40,.40]: sphere("handoff",.05,(x,-.04,.24),"cyan",14,8)
-    mark=r.mark(); box("candidate",(.16,.16,.16),(-.63,-.12,.37),"glow",.018); r.take(mark,"candidate",head=(-.63,-.12,.37))
+    box("cell_floor",(1.92,1.02,.14),(0,0,-.51),"navy",.045)
+    # The conveyor carries a fresh data batch through a compact training cell.
+    bar("conveyor_bed",0,.28,-.39,1.58,.32,.10,"steel",.02)
+    for x in [-.66,-.40,-.14,.12,.38,.64]:
+        cyl("roller",.065,.36,(x,.28,-.30),"brass",rot=(math.pi/2,0,0),seg=20,bevel=.008)
+    for x in [-.76,.76]:
+        bar("conveyor_rail",x,.28,-.21,.045,.42,.12,"cyan",.01)
+    # Raised accelerator wafer: layered package, luminous lanes and cooling fins.
+    box("trainer_base",(.67,.56,.13),(0,-.17,-.20),"teal",.025)
+    box("trainer_package",(.48,.40,.22),(0,-.17,-.005),"silicon",.03)
+    box("trainer_die",(.32,.26,.06),(0,-.17,.135),"navy",.015)
+    for i in range(5): bar("compute_lane",-.12+i*.06,-.17,.17,.016,.18,.012,"glow" if i==2 else "cyan",.003)
+    for i in range(7): bar("cooling_fin",-.25+i*.083,-.17,.25,.025,.29,.11,"steel",.006)
+    # Robot shoulder, elbow and gripper form an unmistakable articulated silhouette.
+    mark=r.mark()
+    cyl("robot_pedestal",.18,.15,(-.27,-.25,-.10),"brass",seg=12,bevel=.02)
+    cyl("robot_shoulder",.12,.14,(-.27,-.25,.02),"teal",rot=(math.pi/2,0,0),seg=16,bevel=.015)
+    bar("robot_upper",(-.27+.18)/2,-.25,(.02+.43)/2,.13,.13,.47,"silicon",.035,rot=(0,math.radians(25),0))
+    sphere("robot_elbow",.12,(.18,-.25,.43),"brass",20,12)
+    bar("robot_forearm",.18,-.25,.56,.12,.12,.34,"teal",.025,rot=(0,math.radians(-12),0))
+    cyl("robot_wrist",.085,.10,(.18,-.25,.73),"steel",seg=16,bevel=.012)
+    bar("gripper_bridge",.18,-.25,.81,.24,.08,.06,"brass",.012)
+    for x in [.09,.27]: bar("gripper_finger",x,-.25,.73,.035,.055,.16,"cyan",.008)
+    sphere("robot_sensor",.045,(.18,-.34,.65),"glow",16,10)
+    r.take(mark,"robot_arm",head=(-.27,-.25,-.10))
+    # Candidate gate and traffic beacon: green means pass, coral means hold.
+    for x in [.48,.74]: bar("quality_post",x,.28,-.05,.055,.07,.55,"green",.012)
+    bar("quality_lintel",.61,.28,.23,.34,.07,.055,"green",.012)
+    box("quality_screen",(.22,.035,.12),(.61,.235,.18),"navy",.01)
+    for i in range(3): sphere("gate_pixel"+str(i),.022,(.55+i*.06,.21,.18),"glow" if i==2 else "cyan",10,6)
+    # Packet is moved along the belt; its location is the story beat.
+    mark=r.mark(); box("candidate_packet",(.13,.13,.13),(-.62,.28,-.16),"glow",.018); r.take(mark,"candidate_packet",head=(-.62,.28,-.16))
+    for i,x in enumerate([-.68,-.48,.48,.68]):
+        sphere("cell_beacon"+str(i),.034,(x,.48,.01),"cyan" if i<2 else "green",12,8)
     def anim(t):
         u=.5-.5*math.cos(TAU*t)
-        return {"candidate":{"loc":(1.26*u-.63,0,.07*math.sin(TAU*t))},"training":{"scale":1+.025*math.sin(TAU*t)}}
+        return {"candidate_packet":{"loc":(1.22*u,0,.035*math.sin(TAU*t))},"robot_arm":{"rot":[((0,0,1),3*math.sin(TAU*t))]}}
     export_rigged("retrain",r,anim,5)
 
 
@@ -239,47 +348,83 @@ def architecture():
 
 
 def agent_swarm():
+    """A command bridge with heterogeneous agents, policy beams and a human approval gate."""
     r=base()
-    cyl("control_base",.98,.15,(0,0,-.53),"navy",bevel=.03)
-    torus("outer_policy_ring",.80,.035,(0,0,-.22),"cyan",seg=80,mseg=10)
-    torus("inner_review_ring",.43,.028,(0,0,.19),"brass",seg=72,mseg=10)
-    # Central supervisor / evaluator, visibly separated from tool-using agents.
-    bar("supervisor",0,0,.04,.48,.40,.48,"silicon",.045)
-    bar("supervisor_face",0,-.215,.05,.24,.035,.20,"glow",.012)
-    for i in range(8):
-        a=TAU*i/8
-        x,y=.76*math.cos(a),.76*math.sin(a)
-        # Fixed spokes make the tool/agent boundary legible in the poster frame.
-        tube("policy_spoke",[(.23*math.cos(a),.23*math.sin(a),-.03),(x,y,-.03)],.012,"steel",res=2,smooth_curve=False)
-        mark=r.mark()
-        box("agent_node"+str(i),(.20,.18,.20),(x,y,-.03),["cyan","teal","brass","green"][i%4],.025)
-        sphere("agent_light"+str(i),.047,(x,-.095,y*.12+.045),"glow" if i%3==0 else "ivory",16,10)
-        r.take(mark,"agent_orbit"+str(i),head=(0,0,-.03))
-    # Gate in front of the control tower = human approval before consequential writes.
-    for x in (-.19,.19): bar("gate_post",x,-.66,-.03,.045,.05,.42,"green",.01)
-    bar("gate_bar",0,-.66,.18,.42,.05,.05,"green",.01)
-    for i in range(3): lit(r,"audit_led"+str(i),(-.20+i*.20,-.72,-.29),.026,"green")
+    box("command_deck",(1.88,1.20,.14),(0,0,-.51),"navy",.05)
+    # Offset floor plates and a raised operator tower give the exhibit a strong silhouette.
+    box("upper_deck",(1.36,.58,.09),(0,.03,-.38),"teal",.03)
+    for x in [-.56,.56]: bar("tower_pylon",x,.12,-.04,.065,.08,.62,"brass",.012)
+    box("operator_tower",(.42,.40,.48),(0,.16,.18),"silicon",.045)
+    box("tower_display",(.28,.025,.19),(0,-.052,.20),"navy",.012)
+    tube("status_wave",[(-.10,-.07,.15),(-.04,-.07,.25),(.02,-.07,.17),(.10,-.07,.28)],.012,"glow",res=3,smooth_curve=False)
+    # Antenna crown and a three-quarter policy halo.
+    cyl("antenna",.025,.22,(0,.16,.53),"steel",seg=12)
+    sphere("antenna_tip",.055,(0,.16,.66),"glow",16,10)
+    torus("policy_halo",.40,.018,(0,.16,.44),"cyan",rot=(math.radians(18),0,0),seg=64,mseg=8)
+    # Eight agents in two operational lanes; each family has its own silhouette.
+    positions=[(-.70,-.34,.04),(-.24,-.47,.04),(.24,-.47,.04),(.70,-.34,.04),(-.70,.40,.04),(-.24,.49,.04),(.24,.49,.04),(.70,.40,.04)]
+    mats=["cyan","teal","brass","green"]
+    for i,(x,y,z) in enumerate(positions):
+        tube("agent_link",[(0,.16,.34),(x*.52,y*.65,.24),(x,y,z+.13)],.012,"glow" if i in [1,6] else "steel",res=2,smooth_curve=False)
+        if i%4==0:
+            cyl("agent_store",.11,.19,(x,y,z+.12),mats[i%4],seg=12,bevel=.018)
+            torus("store_band",.105,.012,(x,y,z+.12),"ivory",seg=28,mseg=6)
+        elif i%4==1:
+            box("agent_gpu",(.20,.19,.18),(x,y,z+.13),mats[i%4],.022)
+            for k in range(3): bar("gpu_slot",x-.06+k*.06,y-.10,z+.13,.018,.012,.09,"glow",.003)
+        elif i%4==2:
+            sphere("agent_orb",.12,(x,y,z+.13),mats[i%4],20,12)
+            torus("orb_orbit",.15,.009,(x,y,z+.13),"ivory",seg=32,mseg=6)
+        else:
+            box("agent_worker",(.16,.22,.24),(x,y,z+.16),mats[i%4],.025)
+            cone("worker_hat",.10,.015,.13,(x,y,z+.34),"brass",8)
+        sphere("agent_eye"+str(i),.028,(x,y-.12,z+.15),"glow",12,8)
+    # Human gate physically sits between the agents and production uplink.
+    for x in [-.20,.20]: bar("approval_post",x,-.64,-.04,.045,.055,.43,"green",.012)
+    bar("approval_lintel",0,-.64,.17,.46,.06,.055,"green",.012)
+    for i in range(3): lit(r,"audit_led"+str(i),(-.20+i*.20,-.70,-.30),.025,"glow")
+    cyl("prod_uplink",.07,.25,(.64,.12,.55),"steel",seg=12,bevel=.012)
+    torus("uplink_ring",.10,.014,(.64,.12,.66),"glow",seg=32,mseg=6)
     def anim(t):
-        d={"supervisor":{"scale":1+.035*math.sin(TAU*t)}}
-        for i in range(8): d["agent_orbit"+str(i)]={"rot":[((0,0,1), (1 if i%2==0 else -1)*360*t)]}
+        d={"antenna_tip":{"scale":1+.22*(.5+.5*math.sin(TAU*t))},"operator_tower":{"scale":1+.025*math.sin(TAU*t)}}
         return d
     export_rigged("agents",r,anim,5)
 
 
 def finale():
+    """A luminous data-to-decision helix, rising from a grounded rectangular keel."""
     r=base()
-    cyl("pedestal",.88,.16,(0,0,-.53),"navy",bevel=.03)
-    torus("great_loop",.72,.05,(0,0,-.10),"cyan",seg=80,mseg=12)
-    torus("signal_loop",.48,.035,(0,0,.14),"glow",seg=72,mseg=10)
-    sphere("nucleus",.28,(0,0,.0),"silicon",32,20)
-    for i,mat in enumerate(["cyan","brass","green","ember","glow"]):
-        a=TAU*i/5
-        p=(.72*math.cos(a),.72*math.sin(a),-.10)
-        sphere("orbit_node"+str(i),.10,p,mat,20,12)
-    mark=r.mark(); sphere("spark",.075,(.72,0,-.10),"ivory",20,12)
-    r.take(mark,"spark_orbit",head=(0,0,-.10))
-    def anim(t): return {"spark_orbit":{"rot":[((0,0,1),360*t)]},"nucleus":{"scale":1+.08*math.sin(TAU*t)}}
+    box("keel",(1.52,1.02,.14),(0,0,-.52),"navy",.045)
+    for x in [-.55,.55]:
+        bar("tower_leg",x,0,-.13,.07,.07,.72,"steel",.012)
+        sphere("foot_joint",.09,(x,0,-.47),"brass",16,10)
+    # Interwoven three-strand helix. The paths have different phase and glow colors.
+    for strand,mat in enumerate(["cyan","brass","glow"]):
+        pts=[]
+        for i in range(81):
+            t=i/80; a=TAU*(1.35*t+strand/3)
+            rad=.28 if strand<2 else .12
+            pts.append((rad*math.cos(a),rad*math.sin(a),-.36+.92*t))
+        tube("decision_helix",pts,.022 if strand<2 else .016,mat,res=4,smooth_curve=False)
+    # Cross-links turn the strands into a readable system, not decoration alone.
+    for i in range(9):
+        z=-.30+i*.10; a=TAU*(1.35*i/8)
+        x,y=.28*math.cos(a),.28*math.sin(a)
+        sphere("decision_node"+str(i),.045,(x,y,z),"glow" if i in [0,4,8] else "ivory",14,8)
+    # Three process bands at different heights.
+    for z,mat in [(-.25,"teal"),(.08,"steel"),(.42,"brass")]:
+        torus("helix_collar",.36,.014,(0,0,z),mat,seg=56,mseg=8)
+    # Bright nucleus with a segmented crown.
+    sphere("nucleus",.16,(0,0,.11),"silicon",32,20)
+    sphere("nucleus_core",.075,(0,0,.11),"glow",20,12)
+    for i in range(10):
+        a=TAU*i/10
+        box("crown_shard",(.09,.045,.12),(.42*math.cos(a),.42*math.sin(a),.56),"cyan" if i%2==0 else "brass",.009,rot=(0,0,a))
+    mark=r.mark(); sphere("feedback_pulse",.055,(.28,0,-.36),"ivory",16,10); r.take(mark,"feedback_pulse",head=(.28,0,-.36))
+    def anim(t): return {"feedback_pulse":{"rot":[((0,0,1),360*t)]},"nucleus_core":{"scale":1+.18*math.sin(TAU*t)}}
     export_rigged("finale",r,anim,5)
+
+
 
 MODELS={"lifecycle":loop_engine,"datalake":lake,"pipeline":pipeline,"gpu":gpu,"registry":registry,"serving":serving,"canary":canary,"monitor":monitor,"retrain":retrain,"architecture":architecture,"agents":agent_swarm,"finale":finale}
 if __name__ == "__main__":
