@@ -1,0 +1,328 @@
+// MLOps: model lifecycle in Big Data — native 3D PowerPoint + speaker notes.
+const path = require("path");
+const fs = require("fs");
+const crypto = require("crypto");
+const { execSync } = require("child_process");
+const SCH = path.join(__dirname, "..", "schumpeter");
+const req = require("module").createRequire(path.join(SCH, "package.json"));
+const { Slide, toPptx, toHtml } = require(path.join(SCH, "lib"));
+const { injectModels, injectTiming, dedupeMedia } = require(path.join(SCH, "pptx3d"));
+const A = (f) => path.join(__dirname, "assets", f);
+const OUT = path.join(__dirname, "../../exports");
+const C = { bg:"080D1C", panel:"101A2D", panel2:"13243A", white:"F3F7F5", muted:"9BAEC0", faint:"60758A", cyan:"43DDE0", teal:"38B7B5", lime:"B9F16A", coral:"FF786B", gold:"D8BB7A", ink:"07111E", blue:"56A7FF" };
+const W=13.333,H=7.5,L=.78,R=12.55,CW=R-L,N=14;
+const slides=[];
+const run=(text,o={})=>({text,options:o});
+const br=(text,o={})=>({text,options:{...o,breakLine:true}});
+const label=(s,t,x,y,w=6,color=C.cyan)=>s.text(t,{x,y,w,h:.22,size:9,bold:true,color,charSpacing:2.0});
+const title=(s,t,o={})=>s.text(t,{x:o.x??L,y:o.y??1.04,w:o.w??7.15,h:o.h??1.05,font:"head",size:o.size??32,color:C.white,lineSpacingMultiple:.95,name:"!!title"});
+function chrome(s,i,kicker){
+  s.bg=C.bg; s.img(A("stage-bg.jpg"),{x:0,y:0,w:W,h:H,name:"Background"});
+  s.line({x1:L,y1:.43,x2:R,y2:.43,color:"FFFFFF",lineT:88,width:.65,name:"!!track"});
+  const px=L+CW*(i-1)/(N-1);
+  if(i>1)s.rect({x:L,y:.415,w:px-L,h:.03,fill:C.cyan,name:"!!progress"});
+  s.rect({x:px-.07,y:.36,w:.14,h:.14,shape:"ellipse",fill:i===N?C.lime:C.cyan,name:"!!progress-dot"});
+  s.text("FIELD NOTES     /     MLOPS × BIG DATA",{x:L,y:.57,w:5.5,h:.20,size:8.7,bold:true,color:C.muted,charSpacing:1.8,name:"!!masthead"});
+  if(kicker) label(s,kicker,L, .84,7,C.lime);
+  s.line({x1:L,y1:7.06,x2:R,y2:7.06,color:"FFFFFF",lineT:90,width:.65,name:"!!footline"});
+  s.text("MODEL LIFECYCLE   ·   DATA → DECISION → FEEDBACK",{x:L,y:7.15,w:8,h:.18,size:7.8,color:C.faint,charSpacing:1.25,name:"!!footer"});
+  s.text(`${String(i).padStart(2,"0")}  /  ${N}`,{x:R-1,y:7.13,w:1,h:.2,size:8.5,color:C.muted,align:"right",charSpacing:1.2,name:"!!page"});
+}
+function stage(s,key,{x=8.12,y=1.42,size=4.55,rot=[10,-22,0],caption="",capY=6.1,px=700}={}){
+  const cx=x+size/2,cy=y+size/2,g=size*1.42;
+  s.img(A("glow.png"),{x:cx-g/2,y:cy-g/2,w:g,h:g,name:"!!glow"});
+  s.rect({x:cx-size*.53,y:cy-size*.53,w:size*1.06,h:size*1.06,shape:"ellipse",line:C.cyan,lineT:85,lineW:.65,name:"!!halo"});
+  s.rect({x:cx-size*.64,y:cy-size*.64,w:size*1.28,h:size*1.28,shape:"ellipse",line:C.teal,lineT:91,lineW:.55,dash:"dash",name:"!!halo-outer"});
+  s.img(A("shadow.png"),{x:cx-size*.42,y:y+size*.83,w:size*.84,h:size*.20,name:"!!shadow"});
+  s.model(key,{x,y,s:size,rot,name:`!!m-${key}`,px});
+  s.hero={key,x,y,s:size,rot};
+  if(caption){ label(s,caption.toUpperCase(),8.2,capY,4.3,C.cyan); }
+}
+function callout(s,tag,text,{x=L,y=5.94,w=7.1,h=.73,color=C.lime,size=12.2}={}){
+  s.rect({x,y,w,h,fill:C.panel,fillT:5,line:color,lineT:52,lineW:.85,radius:.07,name:`callout-${tag}`});
+  s.rect({x,y:y+.13,w:.045,h:h-.26,fill:color});
+  s.text(tag.toUpperCase(),{x:x+.18,y:y+.10,w:w-.36,h:.17,size:8.2,bold:true,color,charSpacing:1.4});
+  s.text(text,{x:x+.18,y:y+.31,w:w-.36,h:h-.35,size,color:C.white,font:"head",italic:true,lineSpacingMultiple:1.02,valign:"middle"});
+}
+function rows(s,items,{x=L,y=2.37,w=7.1,step=.75,head=13.2,sub=10.8,accent=C.cyan}={}){
+  items.forEach(([h,d],i)=>{
+    const yy=y+i*step;
+    s.rect({x,y:yy+.02,w:.29,h:.29,shape:"ellipse",fill:C.panel2,line:accent,lineT:25,lineW:.85});
+    s.text(String(i+1).padStart(2,"0"),{x,y:yy+.065,w:.29,h:.16,size:7.5,bold:true,color:accent,align:"center",valign:"middle"});
+    s.text(h,{x:x+.43,y:yy,w:w-.44,h:.26,size:head,bold:true,color:C.white});
+    s.text(d,{x:x+.43,y:yy+.30,w:w-.5,h:step-.32,size:sub,color:C.muted,lineSpacingMultiple:1.02});
+  });
+}
+function card(s,x,y,w,h,head,body,color=C.cyan,o={}){
+  s.rect({x,y,w,h,fill:o.fill||C.panel,fillT:o.fillT??5,line:color,lineT:o.lineT??72,lineW:.75,radius:.07,name:o.name});
+  if(o.kicker)label(s,o.kicker,x+.16,y+.13,w-.3,color);
+  s.text(head,{x:x+.17,y:y+(o.kicker?.40:.18),w:w-.34,h:o.headH||.37,size:o.headSize||12.1,bold:true,color:C.white,lineSpacingMultiple:1.0});
+  s.text(body,{x:x+.17,y:y+(o.bodyY||.74),w:w-.34,h:h-(o.bodyY||.74)-.13,size:o.bodySize||9.5,color:C.muted,lineSpacingMultiple:1.02});
+}
+function addHeroText(s,header,sub){
+  title(s,header,{w:7.25,size:31});
+  if(sub)s.text(sub,{x:L,y:2.00,w:7.2,h:.42,size:12.1,color:C.muted,lineSpacingMultiple:1.04});
+}
+
+// 01 — opening: lifecycle is a loop, not a handoff.
+{
+ const s=new Slide({notes:`Представьте: модель хорошо предсказывает спрос на прошлогодних данных. Проходит месяц — меняются покупатели и ассортимент, а прогнозы остаются прежними. Модель не сломалась; изменился мир вокруг неё.
+
+Поэтому машинное обучение не заканчивается обучением. Сегодня разберём MLOps — способ сопровождать модель от данных и обучения до выпуска, наблюдения и обновления. В production важны не только веса, но и то, откуда они взялись, как их проверили и как вернуть предыдущую версию. Посмотрим на этот путь целиком.`});
+ chrome(s,1,"ТЕХНИЧЕСКИЙ ДОКЛАД   /   9 МИНУТ"); stage(s,"lifecycle",{x:7.42,y:.86,size:5.62,rot:[15,-23,-8],caption:"не файл · а работающая система",capY:6.42,px:820});
+ s.text("MLOps",{x:L,y:1.55,w:6.4,h:.92,font:"head",size:56,color:C.white,name:"!!title"});
+ s.text("Модель живёт\nв цикле",{x:L,y:2.52,w:6.5,h:1.45,font:"head",size:40,color:C.lime,lineSpacingMultiple:.95});
+ s.text("Управление жизненным циклом ML-моделей в больших данных",{x:L,y:4.18,w:6.1,h:.7,size:17,color:C.white,font:"head",lineSpacingMultiple:1.05});
+ s.text("DATA  →  TRAIN  →  RELEASE  →  OBSERVE  ↺",{x:L,y:5.13,w:6.5,h:.32,size:10,bold:true,color:C.cyan,charSpacing:1.6});
+ callout(s,"ТЕЗИС","В production поставляется не артефакт модели, а воспроизводимый процесс её безопасного изменения.",{y:5.76,h:.88,w:6.9,size:12.5}); slides.push(s);
+}
+// 02 — the operating system around a model.
+{
+ const s=new Slide({notes:`Начнём с простой мысли: модель — это не только файл с весами. Это ещё данные, признаки, код, настройки запуска и способ отвечать на запросы.
+
+Если меняется хотя бы одна часть, результат может измениться. Например, поле в потоке событий переименовали — и модель получает не то, на чём училась. Поэтому каждому прогнозу нужна понятная история: какая версия модели его сделала, на каких данных и с какими признаками. Такая связь помогает не гадать при сбое, а быстро найти причину.`});
+ chrome(s,2,"01   /   ПЕРЕСТАНЬТЕ ДЕПЛОИТЬ «ФАЙЛ»"); addHeroText(s,"Модель — это сервис\nс памятью о происхождении","Весы качества держатся на связях между слоями, а не на одном score."); stage(s,"datalake",{caption:"данные с временем и происхождением",capY:6.22});
+ card(s,L,2.66,2.22,1.22,"DATA","схема · качество\nвремя события",C.cyan,{kicker:"01  /  ВХОД",bodyY:.76,bodySize:9.8});
+ card(s,L+2.38,2.66,2.22,1.22,"MODEL","код · признаки\nметрики · веса",C.lime,{kicker:"02  /  АРТЕФАКТ",bodyY:.76,bodySize:9.8});
+ card(s,L+4.76,2.66,2.22,1.22,"SERVICE","версия · трафик\nответ · latency",C.coral,{kicker:"03  /  РАБОТА",bodyY:.76,bodySize:9.8});
+ s.line({x1:L+2.22,y1:3.27,x2:L+2.37,y2:3.27,color:C.cyan,width:1.4}); s.line({x1:L+4.60,y1:3.27,x2:L+4.75,y2:3.27,color:C.lime,width:1.4});
+ callout(s,"ПРОВЕРКА ПРОИСХОЖДЕНИЯ","Для любой версии можно восстановить: чем обучена, чем проверена и где обслуживает запросы.",{y:4.43}); slides.push(s);
+}
+// 03 — the whole lifecycle loop.
+{
+ const s=new Slide({notes:`Теперь проследим весь путь. Данные поступают из хранилищ и потоков событий. Сначала мы проверяем их качество, затем готовим признаки и запускаем обучение.
+
+Новый кандидат сравнивают с действующей моделью. Проверенный артефакт сохраняют в реестре версий, после чего выпускают в пакетную обработку, онлайн-сервис или потоковый контур. Затем наблюдают за сервисом и качеством прогнозов. Важно: сигнал мониторинга — это повод разобраться, а не команда немедленно заменить модель. Между сигналом и выпуском должны быть проверки и ответственный человек.`});
+ chrome(s,3,"02   /   ЖИЗНЕННЫЙ ЦИКЛ — ЗАМКНУТАЯ ПЕТЛЯ"); addHeroText(s,"Контур управления\nважнее разовой тренировки","Один идентификатор run должен связать входы, проверки, выход и реакцию на него."); stage(s,"pipeline",{caption:"оркестрация · артефакты · обратная связь",capY:6.22});
+ rows(s,[["Загрузить и зафиксировать данные","snapshot / watermark / схема"],["Проверить признаки и обучить кандидата","pipeline run + параметры + метрики"],["Сравнить, зарегистрировать, выпустить","только после quality gates"],["Собирать телеметрию и вернуть сигнал","сервис → данные → следующий цикл"]],{y:2.62,step:.75,w:7.15,head:12.6,sub:10.2});
+ callout(s,"ПРИНЦИП","Каждый выходной шаг — именованный артефакт с версией; каждый переход — наблюдаемое решение.",{y:5.86,h:.78}); slides.push(s);
+}
+// 04 — big-data challenges and feature correctness.
+{
+ const s=new Slide({notes:`В больших потоках важны не только объём данных, но и время. Событие может прийти с опозданием, повториться или появиться не в том порядке. А ещё один и тот же признак иногда считается по-разному при обучении и в рабочем сервисе.
+
+Особенно опасна утечка будущего. Допустим, модель предсказывает отток клиента, но в обучающих данных случайно видит событие, которое произошло позже самого прогноза. Метрика будет выглядеть отлично, а в реальной работе такой информации ещё нет. Поэтому фиксируйте время события, версии схемы и доступные на тот момент признаки.`});
+ chrome(s,4,"03   /   BIG DATA: МАСШТАБ НЕ ПРОЩАЕТ НЕЯСНОСТИ"); addHeroText(s,"Поток данных — это\nещё и временная шкала","Без event time и версионирования можно незаметно обучиться на будущем."); stage(s,"datalake",{rot:[12,-28,6],caption:"события → snapshot → обучающая выборка",capY:6.22});
+ card(s,L,2.66,2.18,1.37,"СХЕМА","поля · типы\nобязательность",C.cyan,{kicker:"КОНТРАКТ",bodyY:.77,bodySize:10});
+ card(s,L+2.34,2.66,2.18,1.37,"ВРЕМЯ","event time ≠\narrival time",C.lime,{kicker:"КОРРЕКТНОСТЬ",bodyY:.77,bodySize:10});
+ card(s,L+4.68,2.66,2.18,1.37,"ПРИЗНАКИ","offline и online\nодна семантика",C.coral,{kicker:"СОГЛАСОВАННОСТЬ",bodyY:.77,bodySize:10});
+ callout(s,"АНТИ-LEAKAGE","Обучающая строка должна содержать только информацию, доступную на момент события.",{y:4.55}); slides.push(s);
+}
+// 05 — provenance and reproducibility.
+{
+ const s=new Slide({notes:`Чтобы понять, откуда появилась модель, сохраняйте паспорт каждого запуска. В нём полезны версия данных, временное окно, код, окружение, настройки обучения, метрики и ссылки на журналы.
+
+Одного случайного начального значения недостаточно: исходные данные могли измениться. Здесь показан пример такого паспорта, а не обязательный стандарт. Его можно хранить в системе экспериментов или рядом с артефактом. Главное — связать запуск с конкретной версией модели. Тогда разбор проблемы начинается с проверяемой истории, а не с поиска по старым папкам и переписке.`});
+ chrome(s,5,"04   /   ВОСПРОИЗВОДИМОСТЬ — ЭТО КОНТРАКТ"); addHeroText(s,"Run должен оставлять\nцифровой след","Путь от датасета до весов — часть модели, а не случайная заметка в wiki."); stage(s,"gpu",{caption:"вычисление с сохранённой конфигурацией",capY:6.22});
+ const x=L,y=2.46,w=7.05,h=2.94;
+ s.rect({x,y,w,h,fill:"0B1423",line:C.cyan,lineT:65,lineW:.9,radius:.07});
+ label(s,"RUN MANIFEST  /  EXAMPLE",x+.2,y+.17,w-.4,C.lime);
+ const code=[
+  ["run_id",": 2026-12-15T10:42Z / 8f31…"],
+  ["data",": snapshot=orders_v184 · watermark=2026-12-14"],
+  ["code",": git_sha=9c2a… · feature_repo=v17"],
+  ["env",": image=trainer:2.4.1 · seed=41"],
+  ["eval",": pr_auc=… · latency_p95=… · slices=…"],
+  ["artifact",": registry://risk-model/42"],
+ ];
+ code.forEach(([k,v],i)=>{
+  const yy=y+.58+i*.34;
+  s.text(k,{x:x+.24,y:yy,w:1.13,h:.24,font:"body",size:10.5,bold:true,color:C.cyan});
+  s.text(v,{x:x+1.42,y:yy,w:w-1.65,h:.24,font:"body",size:10.1,color:C.white});
+ });
+ s.text("Пример поля для обсуждения — значения метрик намеренно не подставлены.",{x:x+.24,y:y+2.67,w:w-.48,h:.18,size:8.1,color:C.faint,italic:true});
+ callout(s,"ВОПРОС К RUN","Можно ли восстановить данные, код и признаки, использованные для этой версии? Если нет — трассируемость сломана.",{y:5.75,h:.83,size:11.4}); slides.push(s);
+}
+// 06 — candidate evaluation beyond one scalar metric.
+{
+ const s=new Slide({notes:`Средняя метрика улучшилась — значит ли это, что кандидата пора выпускать? Не обязательно. Сначала решите, какие ошибки особенно дороги и для кого.
+
+Для поиска мошенничества важны пропущенные случаи и ложные тревоги; для прогноза — величина ошибки и её устойчивость; для рекомендаций — качество по разным группам пользователей. Сравнивайте кандидата и действующую модель на одних и тех же данных. Условия прохода задайте заранее. На схеме это ворота качества: кандидат проходит только тогда, когда выполнены согласованные требования, а решение можно объяснить.`});
+ chrome(s,6,"05   /   КАЧЕСТВО — НЕ ОДНО ЧИСЛО"); addHeroText(s,"Кандидат доказывает,\nчто лучше champion","Evaluation учитывает бизнес-ошибки, срезы, стоимость и технические ограничения."); stage(s,"registry",{caption:"candidate → quality gate → champion",capY:6.22});
+ const xs=[L,L+2.37,L+4.74], cw=2.18, yy=2.65;
+ card(s,xs[0],yy,cw,1.70,"BASELINE","текущий champion\nодин eval-набор\nзафиксированные slices",C.cyan,{kicker:"A  /  PROD",bodyY:.82,bodySize:9.4});
+ card(s,xs[1],yy,cw,1.70,"CANDIDATE","та же задача\nте же срезы\nновые артефакты",C.lime,{kicker:"B  /  CHALLENGER",bodyY:.82,bodySize:9.4});
+ card(s,xs[2],yy,cw,1.70,"GATE","метрика задачи\nограничения риска\nинтеграционные тесты",C.coral,{kicker:"DECISION",bodyY:.82,bodySize:9.4});
+ s.text("≠",{x:L+2.20,y:3.17,w:.16,h:.4,size:18,color:C.cyan,align:"center"}); s.text("→",{x:L+4.54,y:3.17,w:.18,h:.4,size:19,color:C.lime,align:"center"});
+ callout(s,"ВАЖНО","Сначала задайте пороги и важные сегменты; затем автоматизируйте именно это решение.",{y:4.82}); slides.push(s);
+}
+// 07 — registry and immutable lineage.
+{
+ const s=new Slide({notes:`Реестр моделей — это архив версий и решений. Он связывает артефакт с запуском, данными, оценками и историей выпуска.
+
+Важно различать две вещи: сам проверенный артефакт и указатель на версию, которая сейчас обслуживает запросы. Артефакт лучше не перезаписывать; указатель можно изменить, например при выпуске или откате. Тогда возврат к прошлой версии — штатное действие, а не срочная реконструкция. Записывайте, кто изменил указатель и почему. Так команда сохраняет историю и может восстановить, какая версия работала в конкретный момент.`});
+ chrome(s,7,"06   /   REGISTRY — ПАМЯТЬ О РЕШЕНИЯХ"); addHeroText(s,"Артефакт неизменяем.\nУказатель — управляем.","Версии и lineage остаются, даже когда production переходит на другой вариант."); stage(s,"registry",{rot:[8,-36,0],caption:"версии · lineage · aliases / labels",capY:6.22});
+ const lines=[["v039","архив / результат сохранён",C.faint],["v040","candidate · eval пройден",C.cyan],["v041","champion → serving",C.lime]];
+ lines.forEach(([v,d,col],i)=>{
+  const yy=2.68+i*.72;
+  s.rect({x:L,y:yy,w:7.05,h:.57,fill:i===2?C.panel2:C.panel,fillT:6,line:col,lineT:i===2?35:78,lineW:.75,radius:.06});
+  s.text(v,{x:L+.18,y:yy+.13,w:.85,h:.22,size:13,bold:true,color:col});
+  s.text(d,{x:L+1.27,y:yy+.15,w:4.6,h:.21,size:11.1,color:C.white});
+  if(i===2)s.rect({x:L+5.65,y:yy+.12,w:1.12,h:.30,fill:C.lime,fillT:10,radius:.13});
+  if(i===2)s.text("LIVE",{x:L+5.65,y:yy+.18,w:1.12,h:.15,size:8,bold:true,color:C.ink,align:"center",charSpacing:1.3});
+ });
+ callout(s,"ROLLBACK","Переназначить production-указатель на последний проверенный артефакт; не переобучать в момент аварии.",{y:5.30,h:.87,size:11.5}); slides.push(s);
+}
+// 08 — serving patterns and safe release.
+{
+ const s=new Slide({notes:`Способ обслуживания модели зависит от того, как быстро нужен ответ. Пакетная обработка подходит, когда прогноз можно подготовить заранее. Онлайн-сервис отвечает на запрос сразу. Потоковая обработка непрерывно реагирует на события.
+
+У каждого режима свои ограничения: задержка, нагрузка, свежесть признаков и допустимые сбои. Поэтому проверяйте не только качество модели, но и работу всего пути — от входных данных до ответа. Выпуск новой версии лучше делать постепенно: сначала проверить её без влияния на пользователя, затем дать ей небольшую долю трафика и расширять только при хорошем результате.`});
+ chrome(s,8,"07   /   SERVING — ТРИ СПОСОБА ДОСТАВКИ"); addHeroText(s,"Serving выбирают\nпо SLA продукта","Batch, online и streaming — разные контракты задержки и эксплуатации."); stage(s,"serving",{caption:"endpoint · batch job · stream consumer",capY:6.22});
+ const patterns=[["BATCH","пакетная оценка","расписание · parquet · backfill",C.cyan],["ONLINE","ответ на запрос","latency budget · autoscaling · timeout",C.lime],["STREAM","оценка события","lag · event time · повторная доставка",C.coral]];
+ patterns.forEach(([tag,h,d,col],i)=>{
+  const y=2.56+i*.89;
+  s.rect({x:L,y,w:7.05,h:.72,fill:C.panel,fillT:5,line:col,lineT:78,lineW:.75,radius:.06});
+  label(s,tag,L+.16,y+.12,1.12,col);
+  s.text(h,{x:L+1.35,y:y+.12,w:1.68,h:.23,size:11.4,bold:true,color:C.white});
+  s.text(d,{x:L+3.16,y:y+.14,w:3.67,h:.24,size:9.2,color:C.muted});
+ });
+ callout(s,"ПРЕЖДЕ ЧЕМ РАСКАТЫВАТЬ","Зафиксируйте версию, health checks, трафик-политику и рабочий путь отката.",{y:5.49,h:.76}); slides.push(s);
+}
+// 09 — canary / shadow release.
+{
+ const s=new Slide({notes:`На схеме показан осторожный выпуск. Стабильная версия продолжает работать, а кандидат сначала получает копии запросов в теневом режиме. Затем ему можно постепенно передавать часть реального трафика.
+
+Размер этой доли и длительность проверки зависят от задачи — универсального рецепта нет. Заранее определите, что будет считаться тревожным сигналом: например, рост ошибок, задержки или ухудшение важного показателя. Если порог нарушен, остановите выпуск и верните трафик стабильной версии. Такой тест дополняет проверку на подготовленных данных, но не заменяет её.`});
+ chrome(s,9,"08   /   РЕЛИЗУЙТЕ ПОСТЕПЕННО"); addHeroText(s,"Canary — тест в реальной\nсреде с ограниченным риском","Сначала наблюдаем, затем расширяем долю — либо быстро возвращаем маршрут."); stage(s,"canary",{caption:"traffic split · наблюдение · promote / abort",capY:6.22});
+ card(s,L,2.66,2.22,1.40,"CHAMPION","основной поток\nтекущая версия\nизвестный rollback",C.cyan,{kicker:"STABLE",bodyY:.80,bodySize:9.5});
+ card(s,L+2.39,2.66,2.22,1.40,"SHADOW","копия запросов\nбез влияния на ответ\nсравнение результатов",C.lime,{kicker:"СНАЧАЛА",bodyY:.80,bodySize:9.5});
+ card(s,L+4.78,2.66,2.22,1.40,"CANARY","ограниченный трафик\nпроверить guardrails\nувеличить или отменить",C.coral,{kicker:"ПОТОМ",bodyY:.80,bodySize:9.5});
+ s.line({x1:L+2.22,y1:3.35,x2:L+2.37,y2:3.35,color:C.cyan,width:1.3}); s.line({x1:L+4.61,y1:3.35,x2:L+4.76,y2:3.35,color:C.lime,width:1.3});
+ callout(s,"ПРАВИЛО","Критерии остановки задаются до релиза — не после того, как график стал красным.",{y:4.73}); slides.push(s);
+}
+// 10 — observability: application up != model healthy.
+{
+ const s=new Slide({notes:`Сервис может отвечать без ошибок, а прогнозы при этом уже теряют точность. Поэтому наблюдать нужно за несколькими уровнями.
+
+Проверяйте работу сервиса, свежесть и распределение данных, поведение прогнозов и итоговый бизнес-результат. Сдвиг данных — полезный сигнал для расследования, но сам по себе он ещё не доказывает, что модель стала хуже. Иногда меняются входы, но качество остаётся приемлемым. Настройте понятные пороги, назначьте ответственных за тревоги и предусмотрите время на получение правильных ответов для проверки. Не каждый сигнал должен автоматически запускать переобучение.`});
+ chrome(s,10,"09   /   МОНИТОРИНГ: API UP ≠ MODEL OK"); addHeroText(s,"Модель может ошибаться\nбез единого 5xx","Смотрите на систему в четырёх плоскостях; сигнал к переобучению — не приговор."); stage(s,"monitor",{caption:"service · data · model · business",capY:6.22});
+ const mm=[ ["SERVICE","p95 · ошибки · ресурс",C.cyan],["DATA","схема · freshness · drift",C.lime],["MODEL","прогнозы · метрики · slices",C.coral],["BUSINESS","потери · конверсия · риск",C.gold] ];
+ mm.forEach(([h,d,col],i)=>{
+  const x=L+(i%2)*3.60,y=2.63+Math.floor(i/2)*1.12;
+  card(s,x,y,3.38,.89,h,d,col,{bodyY:.52,headSize:10.4,bodySize:9.0,headH:.2});
+ });
+ callout(s,"РАЗЛИЧАЙТЕ","Data drift — сдвинулись входы. Concept drift — изменилась связь входов с целевым результатом.",{y:5.10,h:.86,size:11.2}); slides.push(s);
+}
+// 11 — retrain triggers with guardrails.
+{
+ const s=new Slide({notes:`Если мониторинг заметил изменение, сначала выясните, что именно произошло: проблема во входных данных, в сервисе, в качестве или это обычная сезонность.
+
+Затем проверьте, достаточно ли новых данных и можно ли им доверять. Обучение запускайте по понятному условию, с ограничением частоты и вычислительных затрат. Новый кандидат проходит те же проверки, что и раньше, и сравнивается с действующей версией. Если он не прошёл условия, ничего страшного: текущая модель остаётся в работе. Автоматизировать можно запуск конвейера; автоматическая замена — отдельное решение, для которого нужны строгие правила.`});
+ chrome(s,11,"10   /   RETRAINING — НЕ «ПЕРЕОБУЧАЙ ВСЁ»"); addHeroText(s,"Сигнал запускает\nпроверку, не автозамену","Новый кандидат проходит тот же quality gate, что и первая версия."); stage(s,"retrain",{caption:"trigger → retrain → validate → decide",capY:6.22});
+ rows(s,[["Триггер","расписание · новые метки · подтверждённый сдвиг"],["Защита от шума","cooldown · compute budget · минимальный объём данных"],["Повторная проверка","schema · leakage · quality · latency · срезы"],["Решение","promote при прохождении gate; иначе оставить champion"]],{y:2.59,step:.72,w:7.10,head:12.2,sub:9.8,accent:C.lime});
+ callout(s,"БЕЗОПАСНЫЙ DEFAULT","Новый run не трогает production, пока evaluation и release checks не дали явный PASS.",{y:5.74,h:.80}); slides.push(s);
+}
+// 12 — agentic MLOps with defined permissions, bounded tools and a human release gate.
+{
+ const s=new Slide({notes:`Представьте агента как дежурного помощника команды. Он может заметить тревогу, собрать логи и историю запусков, объяснить, что изменилось, и предложить следующий шаг. Например: проверить свежесть данных, сравнить две версии или подготовить запрос на изменение. Но он не должен самовольно менять production.
+
+Практичный цикл такой: агент наблюдает, формулирует гипотезу, вызывает разрешённый инструмент в изолированной среде, проверяет результат и показывает человеку, что собирается сделать дальше. Чем серьёзнее последствия, тем строже подтверждение. Дайте только нужные права, установите лимиты и сохраняйте журнал: запрос, инструмент, результат, версию политики и решение человека.
+
+И короткая актуальная ремарка к мему «Anthropic банит всех»: это слишком широкое обобщение. У Anthropic есть список поддерживаемых регионов и правила использования; на 15 декабря 2026 года России в опубликованном списке нет. Для команды MLOps урок практичный: доступ к провайдеру — зависимость, поэтому заранее продумайте экспорт артефактов и запасной маршрут.`});
+ chrome(s,12,"11   /   AI-АГЕНТЫ: ДЕЖУРНЫЙ ПОМОЩНИК, НЕ ROOT");
+ addHeroText(s,"Агент — новый дежурный.\nНе root.","Он собирает факты и готовит действие; production остаётся под контролем команды.");
+ stage(s,"agents",{caption:"разбор · ограниченные инструменты · журнал",capY:6.22});
+ const agentRows=[["РАЗБОР","алерт, логи и история запусков — в одном контексте"],["ГИПОТЕЗА","объяснить сдвиг и предложить конкретную проверку"],["ДЕЙСТВИЕ","только sandbox, разрешённые tools и лимиты"],["РЕШЕНИЕ","человек подтверждает; журнал и rollback готовы"]];
+ rows(s,agentRows,{y:2.48,step:.68,w:7.05,head:11.8,sub:9.5,accent:C.lime});
+ callout(s,"МЕМ ИЗ ЧАТА","«Anthropic банит всех!» — слишком широко. Проверь доступ и регион; для production держи запасной маршрут.",{y:5.57,h:.82,size:11.3}); slides.push(s);
+}
+// 13 — compact comparison of three AI-assisted research reports, with distinct verification states.
+{
+ const s=new Slide({notes:`Здесь три математические истории — и у каждой свой статус. OpenAI сообщила о результате для одной из постановок Навье—Стокса с гладкой внешней силой. Компания также описала формализацию в Lean. Clay назвал задачу «apparently settled», но на странице института она всё ещё числится активной; присуждение премии не объявлено.
+
+Отдельно — гипотеза Римана: Lean FRO и Mathlib Initiative сообщили о формальной проверке доказательства и его формулировки. Clay при этом подчёркивает, что широкое человеческое понимание требует времени. Наконец, уравнения Эйлера — отдельная задача о невязкой жидкости, а не задача Навье—Стокса. Цифры о числе агентов и затраченном времени для Navier–Stokes и Euler приводятся по сообщению OpenAI. Важно не смешивать заявление, формальную проверку и принятие результата сообществом.`});
+ chrome(s,13,"12   /   НЕ ОДИН КЕЙС: AI-АГЕНТЫ В МАТЕМАТИЧЕСКОМ ПОИСКЕ");
+ addHeroText(s,"Три задачи.\nТри разных статуса проверки.","Не смешиваем заявление лаборатории, формальную проверку и принятие результата сообществом.");
+ stage(s,"agents",{rot:[12,-34,0],caption:"исследовательский swarm · проверяемые артефакты",capY:6.22});
+ const items=[
+  ["NAVIER–STOKES","≈10 000 agents · ≈88 ч*","Заявлены варианты C/D с гладкой внешней силой. Clay: «apparently settled»; на странице проблемы — Active.",C.cyan],
+  ["РИМАН","Claude + Levent Alpöge","Доказательство и формулировка проверены в Lean; Clay: путь к человеческому пониманию продолжается.",C.lime],
+  ["EULER","≈100 agents · ≈50 ч*","Отдельный результат об уравнениях невязкой жидкости — связанная задача, но не Millennium-кейс Навье—Стокса.",C.gold],
+ ];
+ items.forEach(([name,metric,detail,col],i)=>{
+  const y=2.48+i*1.08;
+  s.rect({x:L,y,w:7.05,h:.91,fill:C.panel,fillT:5,line:col,lineT:75,lineW:.75,radius:.055});
+  label(s,name,L+.15,y+.12,1.58,col);
+  s.text(metric,{x:L+1.78,y:y+.10,w:5.05,h:.24,size:10.2,bold:true,color:C.white});
+  s.text(detail,{x:L+1.78,y:y+.39,w:5.03,h:.39,size:8.7,color:C.muted,lineSpacingMultiple:1.0});
+ });
+ s.text("* Времена / число агентов — по заявлениям OpenAI, не независимый аудит.",{x:L,y:5.81,w:7.05,h:.20,size:7.9,color:C.faint,italic:true});
+ slides.push(s);
+}
+
+// 14 — close with system blueprint and practical first step.
+{
+ const s=new Slide({notes:`В финале соберём всё в один рабочий контур. Данные проходят проверки; запуск сохраняет версии и настройки; кандидат сравнивается с действующей моделью; реестр хранит артефакт и историю решения. Затем сервис выдаёт прогнозы, а мониторинг возвращает наблюдения в следующий цикл.
+
+Не обязательно внедрять всё сразу. Начните с одной важной модели: научитесь связывать её с данными и кодом, проверять входы, сравнивать версии и быстро откатываться. Когда этот путь станет надёжным, автоматизируйте следующие шаги. Главный вопрос для команды: какой сигнал заставит вас пересмотреть модель — и как вы убедитесь, что новая версия лучше?`});
+ chrome(s,14,"13   /   С ЧЕГО НАЧАТЬ В ПОНЕДЕЛЬНИК"); addHeroText(s,"Сначала один контур.\nПотом — платформа.","Не покупайте оркестратор до того, как определили проверяемые входы и выходы."); stage(s,"finale",{rot:[9,-24,0],caption:"одна петля · один владелец · один откат",capY:6.22});
+ const checks=[["01","ID + lineage","Связать модель с данными и кодом.",C.cyan],["02","DATA GATE","Остановить плохой вход до обучения.",C.lime],["03","QUALITY GATE","Сравнить кандидата с champion.",C.gold],["04","ROLLBACK","Проверить возврат на практике.",C.coral]];
+ checks.forEach(([n,h,d,col],i)=>{
+  const x=L+(i%2)*3.62,y=2.48+Math.floor(i/2)*1.18;
+  s.text(n,{x,y,w:.46,h:.34,font:"head",size:19,color:col});
+  s.text(h,{x:x+.52,y:y+.01,w:2.75,h:.22,size:10.5,bold:true,color:C.white,charSpacing:.8});
+  s.text(d,{x:x+.52,y:y+.31,w:2.85,h:.48,size:9.2,color:C.muted,lineSpacingMultiple:1.02});
+ });
+ callout(s,"ФИНАЛЬНЫЙ ВОПРОС","Какой сигнал заставит команду изменить модель — и как вы докажете, что новая версия безопаснее?",{y:5.23,h:.91,size:12});
+ s.text("DATA → MODEL → DECISION → FEEDBACK",{x:L,y:6.43,w:7,h:.20,size:9.2,bold:true,color:C.cyan,charSpacing:1.4});
+ s.text("Зрелость: ручной цикл → continuous training → CI/CD ML-пайплайна",{x:L,y:6.73,w:7.0,h:.18,size:8.1,color:C.muted,charSpacing:.35}); slides.push(s);
+}
+
+// Persistent off-canvas models allow PowerPoint Morph to move exhibits between scenes.
+for(let i=0;i<slides.length;i++){
+ const cur=slides[i].hero,nxt=slides[i+1]?.hero,prev=slides[i-1]?.hero;
+ // If the same exhibit is on both sides of a slide, keep one ghost only; it morphs from the prior scene.
+ if(nxt&&cur.key!==nxt.key&&(!prev||prev.key!==nxt.key)) slides[i].model(nxt.key,{x:W+.8,y:nxt.y+.25,s:nxt.s,rot:[nxt.rot[0],nxt.rot[1]+75,nxt.rot[2]],name:`!!m-${nxt.key}`,ghost:true});
+ if(cur&&slides[i+1]&&cur.key!==slides[i+1].hero.key) slides[i+1].model(cur.key,{x:-cur.s-.8,y:cur.y+.25,s:cur.s,rot:[cur.rot[0],cur.rot[1]-75,cur.rot[2]],name:`!!m-${cur.key}`,ghost:true});
+}
+
+const MODELS=path.join(__dirname,"models");
+function prepareModels(){
+ const env={...process.env,GLB_DIR:path.join(MODELS,"glb"),LD_LIBRARY_PATH:[process.env.BLENDER_LIBS||"/tmp/bstub",process.env.LD_LIBRARY_PATH||""].join(":")};
+ const keys=[...new Set(slides.flatMap(s=>s.els.filter(e=>e.t==="model").map(e=>e.key)))];
+ const missing=keys.filter(k=>!fs.existsSync(path.join(MODELS,"glb",k+".glb")));
+ if(missing.length)execSync(`python3 ${path.join(MODELS,"make_models.py")} ${missing.join(" ")}`,{stdio:"inherit",env});
+ fs.mkdirSync(path.join(MODELS,"rasters"),{recursive:true});
+ const jobs=[];let n=0;
+ for(const s of slides)for(const e of s.els){if(e.t!=="model")continue;e.id=`m${++n}`;
+  if(e.ghost){e.raster=A("clear.png");continue;}
+  const px=process.env.FAST?360:(e.px||680), glb=fs.readFileSync(path.join(MODELS,"glb",e.key+".glb"));
+  const hash=crypto.createHash("md5").update(glb).update(JSON.stringify([e.rot,px,3])).digest("hex").slice(0,10);
+  e.raster=path.join(MODELS,"rasters",`${e.key}-${hash}.png`);
+  if(!fs.existsSync(e.raster)&&!jobs.some(j=>j.out===e.raster))jobs.push({key:e.key,rot:e.rot,px,out:e.raster});
+ }
+ if(jobs.length){console.log(`Rendering ${jobs.length} MLOps model posters…`);const jf=path.join(MODELS,"rasters","_jobs.json");fs.writeFileSync(jf,JSON.stringify(jobs));execSync(`python3 ${path.join(SCH,"models","render.py")} ${jf}`,{stdio:"inherit",env:{...env,SAMPLES:process.env.FAST?"12":"36"}});fs.unlinkSync(jf);}
+ if(!process.env.FAST){
+  const used=new Set(slides.flatMap(s=>s.els.filter(e=>e.t==="model").map(e=>path.basename(e.raster))));
+  for(const f of fs.readdirSync(path.join(MODELS,"rasters")))if(f.endsWith(".png")&&!used.has(f))fs.unlinkSync(path.join(MODELS,"rasters",f));
+ }
+}
+async function main(){
+ fs.mkdirSync(OUT,{recursive:true}); prepareModels();
+ const pptxgen=req("pptxgenjs"),JSZip=req("jszip"),pres=new pptxgen();
+ pres.layout="LAYOUT_WIDE"; pres.title="MLOps: управление жизненным циклом ML-моделей в больших данных";
+ pres.author="MyWorkAiBrain"; pres.subject="Data → train → registry → serving → monitoring → retraining";
+ toPptx(pres,slides);const buf=await pres.write({outputType:"nodebuffer"});const zip=await JSZip.loadAsync(buf);
+ await injectModels(zip,slides,path.join(MODELS,"glb"));await injectTiming(zip,slides);await dedupeMedia(zip);
+ const out=path.join(OUT,"mlops-3d-presentation.pptx");fs.writeFileSync(out,await zip.generateAsync({type:"nodebuffer",compression:"DEFLATE",compressionOptions:{level:8}}));
+ console.log("wrote",out,(fs.statSync(out).size/1e6).toFixed(1)+" MB",slides.length,"slides"); writeScript();
+ if(process.argv.includes("--preview"))await preview();
+}
+const HEADS=["Модель живёт в цикле","Модель — сервис с памятью","Контур управления","Big Data и временная шкала","Run оставляет цифровой след","Кандидат против champion","Registry помнит решения","Serving по SLA","Canary с ограниченным риском","API up не значит model OK","Retraining с защитой","AI-агенты под контролем","Три задачи, три статуса проверки","Сначала один контур"];
+function writeScript(){let md="# Текст выступления к презентации «MLOps: модель живёт в цикле»\n\n**Формат:** 14 слайдов, ориентир 10–12 минут. Заметки докладчика ниже продублированы в `.pptx`. Все схемы отрисованы кодом, а 3D-экспонаты смоделированы специально для этого проекта.\n";
+ slides.forEach((s,i)=>md+=`\n## ${String(i+1).padStart(2,"0")} — ${HEADS[i]}\n\n${s.notes.trim()}\n`);
+ fs.writeFileSync(path.join(OUT,"mlops-presentation-script.md"),md);
+}
+async function preview(){
+ const fonts=path.join(SCH,"node_modules/@fontsource"),pages=toHtml(slides,path.join(__dirname,"assets"),fonts),dir=path.join(__dirname,"preview");fs.mkdirSync(dir,{recursive:true});
+ const chromiumMod=req("@sparticuz/chromium"),chromium=chromiumMod.default||chromiumMod,puppeteer=req("puppeteer-core");
+ if(!fs.existsSync("/tmp/al/lib/libnspr4.so")){const zlib=require("zlib");fs.mkdirSync("/tmp/al",{recursive:true});const f=req.resolve("@sparticuz/chromium").replace(/build\/.*$/,"bin/al2023.tar.br");fs.writeFileSync("/tmp/al/al.tar",zlib.brotliDecompressSync(fs.readFileSync(f)));execSync("tar xf al.tar",{cwd:"/tmp/al"});}
+ process.env.LD_LIBRARY_PATH=(process.env.LD_LIBRARY_PATH||"")+":/tmp/al/lib";
+ const browser=await puppeteer.launch({args:[...chromium.args,"--allow-file-access-from-files"],executablePath:await chromium.executablePath(),headless:true});
+ const page=await browser.newPage();await page.setViewport({width:1920,height:1080});
+ const only=process.argv.find(a=>a.startsWith("--only=")),want=only?only.slice(7).split(",").map(Number):null;
+ for(let i=0;i<pages.length;i++){if(want&&!want.includes(i+1))continue;const f=path.join(dir,`slide-${String(i+1).padStart(2,"0")}.html`);fs.writeFileSync(f,pages[i]);await page.goto("file://"+f,{waitUntil:"networkidle0"});await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:f.replace(".html",".png")});fs.unlinkSync(f);}
+ await browser.close();console.log("previews ->",dir);
+}
+main().catch(e=>{console.error(e);process.exit(1);});
