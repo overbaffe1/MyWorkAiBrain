@@ -36,6 +36,13 @@
 | Netflix | Netflix TechBlog, [State of Routing in Model Serving](https://netflixtechblog.com/state-of-routing-in-model-serving-16e22fe18741) (2026) | Netflix описывает маршрутизацию, traffic splitting, canary и rollback; примерно 1 млн запросов/с — заявленный масштаб центральной ML serving-платформы, не измерение только Switchboard или одного сервиса рекомендаций. |
 | Lloyds Banking Group | Google Cloud customer story, [Lloyds Banking Group](https://cloud.google.com/customers/lloydsbankinggroup) (2025) | В совместном кейсе Google Cloud сообщается о миграции 15 modelling systems с сотнями моделей и сокращении шага проверки дохода при ипотеке с дней до секунд. Это customer story, размещённый поставщиком; метрики атрибутируются источнику. |
 
+## Инженерные кейсы Spotify и Uber (слайд 16)
+
+| Компания | Первичный источник | Что именно подтверждает / ограничение |
+|---|---|---|
+| Spotify | Spotify Engineering, [The Rise (and Lessons Learned) of ML Models to Personalize Content on Home (Part I)](https://engineering.atspotify.com/2021/11/the-rise-and-lessons-learned-of-ml-models-to-personalize-content-on-home-part-i) (2021) | В описанной системе обнаружили различия между обработкой признаков при обучении и обслуживании запросов; проблема оставалась незамеченной около четырёх месяцев и могла ухудшать рекомендации. Это инженерный рассказ Spotify о собственном опыте, а не независимое измерение потери качества. На слайде кратко изложен урок о согласованном feature pipeline и проверках train/serve parity. |
+| Uber | Uber Engineering, [Raising the Bar on ML Model Deployment Safety](https://www.uber.com/blog/raising-the-bar-on-ml-model-deployment-safety/) (2025) | Uber сообщает о более чем 400 активных ML-use cases, более 20 000 training jobs в месяц, пиковых объёмах свыше 15 млн real-time predictions/сек и shadow testing более чем в 75% critical online use cases. Это показатели платформенного масштаба и применения safeguards, опубликованные самой Uber; они не доказывают универсальный бизнес-эффект и не являются рекомендацией строить платформу аналогичного размера. Shadow-тест на слайде объяснён как параллельный расчёт без влияния на пользовательский ответ. |
+
 ## Методические оговорки
 
 - Столовая, линии графика и пример 70 → 100 порций — придуманный учебный сценарий, а не реальный клиентский кейс или фактический набор данных.
