@@ -73,7 +73,7 @@ function addHeroText(s,header,sub){
 На протяжении доклада будем возвращаться к этой столовой. Вместо вопроса «какой алгоритм моднее?» спросим: как сделать так, чтобы полезный прогноз дошёл до кухни и оставался полезным завтра?`});
  chrome(s,1,"УЧЕБНЫЙ СЦЕНАРИЙ · СТОЛОВАЯ");
  stage(s,"cafe",{x:7.55,y:1.08,size:4.65,rot:[8,-22,-5],caption:"прогноз → приготовление → реальный спрос",capY:6.25,px:820});
- s.text("MLOps: прогноз должен работать\nв реальной жизни",{x:L,y:1.18,w:6.65,h:.86,font:"head",size:24.5,bold:true,color:C.cyan,lineSpacingMultiple:.98,name:"!!title-topic"});
+ s.text("MLOps: управление жизненным\nциклом ML-моделей в больших данных",{x:L,y:1.18,w:6.65,h:.86,font:"head",size:20.5,bold:true,color:C.cyan,lineSpacingMultiple:.98,name:"!!title-topic"});
  s.text("Прогноз идеальный.\nОбед — нет.",{x:L,y:2.18,w:6.7,h:1.12,font:"head",size:31,color:C.white,lineSpacingMultiple:.94,name:"!!story-hook"});
  s.text("Очередь уже у стойки, а популярного блюда больше нет.",{x:L,y:3.45,w:6.35,h:.55,size:15.8,color:C.lime,font:"head",lineSpacingMultiple:1.0});
  const tags=[["ДАННЫЕ?",C.cyan],["ПРОГНОЗ?",C.gold],["ОБНОВЛЕНИЕ?",C.coral]];
@@ -463,7 +463,7 @@ function prepareModels(){
 async function main(){
  fs.mkdirSync(OUT,{recursive:true}); prepareModels();
  const pptxgen=req("pptxgenjs"),JSZip=req("jszip"),pres=new pptxgen();
- pres.layout="LAYOUT_WIDE"; pres.title="MLOps: прогноз должен работать в реальной жизни";
+ pres.layout="LAYOUT_WIDE"; pres.title="MLOps: управление жизненным циклом ML-моделей в больших данных";
  pres.author="MyWorkAiBrain"; pres.subject="Data → train → registry → serving → monitoring → retraining";
  toPptx(pres,slides);const buf=await pres.write({outputType:"nodebuffer"});const zip=await JSZip.loadAsync(buf);
  await injectModels(zip,slides,path.join(MODELS,"glb"));await injectTiming(zip,slides);await dedupeMedia(zip);
@@ -472,7 +472,7 @@ async function main(){
  if(process.argv.includes("--preview"))await preview();
 }
 const HEADS=["Хороший прогноз — плохой обед","Спрос изменился — прогноз не заметил","Пять шагов MLOps","Не подсказывайте будущее","Паспорт эксперимента","Проверка кандидата","Версии и откат","Три способа запуска","Постепенный выпуск","Мониторинг пользы","Переобучение с проверкой","Агенты под контролем","Агенты и математика","Пять российских кейсов","Пять мировых кейсов","С чего начать команде"];
-function writeScript(){let md="# Текст выступления к презентации «MLOps: прогноз должен работать в реальной жизни»\n\n**Формат:** 16 слайдов, ориентир 18–22 минуты в спокойном темпе с короткими переходами. Заметки докладчика ниже продублированы в `.pptx`. Все схемы отрисованы кодом, а 3D-экспонаты смоделированы специально для этого проекта.\n";
+function writeScript(){let md="# Текст выступления к презентации «MLOps: управление жизненным циклом ML-моделей в больших данных»\n\n**Формат:** 16 слайдов, ориентир 18–22 минуты в спокойном темпе с короткими переходами. Заметки докладчика ниже продублированы в `.pptx`. Все схемы отрисованы кодом, а 3D-экспонаты смоделированы специально для этого проекта.\n";
  slides.forEach((s,i)=>md+=`\n## ${String(i+1).padStart(2,"0")} — ${HEADS[i]}\n\n${s.notes.trim()}\n`);
  fs.writeFileSync(path.join(OUT,"mlops-presentation-script.md"),md);
 }
