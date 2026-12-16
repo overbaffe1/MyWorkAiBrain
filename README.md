@@ -13,7 +13,7 @@
 
 <br/><br/>
 
-<a href="AGENTS.md"><img src=".github/assets/seal-agent.svg" width="148" alt="Плейбук ИИ — AGENTS.md"></a>&nbsp;&nbsp;<a href="train-ai/"><img src=".github/assets/seal-manual.svg" width="148" alt="Учебник в 6 главах — train-ai/"></a>&nbsp;&nbsp;<a href="presentations/"><img src=".github/assets/seal-scenes.svg" width="148" alt="Примеры презентаций — presentations/"></a>&nbsp;&nbsp;<a href="exports/"><img src=".github/assets/seal-exports.svg" width="148" alt="Примеры экспорта — exports/"></a>
+<a href="AGENTS.md"><img src=".github/assets/seal-agent.svg" width="148" alt="Плейбук ИИ — AGENTS.md"></a>&nbsp;&nbsp;<a href="train-ai/"><img src=".github/assets/seal-manual.svg" width="148" alt="Учебник в 7 главах — train-ai/"></a>&nbsp;&nbsp;<a href="presentations/"><img src=".github/assets/seal-scenes.svg" width="148" alt="Примеры презентаций — presentations/"></a>&nbsp;&nbsp;<a href="exports/"><img src=".github/assets/seal-exports.svg" width="148" alt="Примеры экспорта — exports/"></a>
 
 </div>
 
@@ -23,10 +23,11 @@
 
 Обычный генератор слайдов кладёт на прямоугольник заголовок, три буллита и плоскую картинку. **MyWorkAiBrain** устроен иначе: здесь слайд трактуется как **театральная сцена с глубиной, светом, физикой костей и кулисами за пределами кадра**.
 
-Репозиторий решает сразу две задачи:
+Репозиторий решает сразу три задачи:
 
-1. **Учебник и плейбук для ИИ-агентов** ([`AGENTS.md`](AGENTS.md) + курс из 6 глав в [`train-ai/`](train-ai/)), по которому агент с первой попытки собирает валидный `.pptx` с живыми крутящимися и самодвижущимися `.glb`-моделями, не спотыкаясь о закрытые тонкости движка PowerPoint.
+1. **Учебник и плейбук для ИИ-агентов** ([`AGENTS.md`](AGENTS.md) + курс из 7 глав в [`train-ai/`](train-ai/)): помогает собирать валидные `.pptx` с настоящими анимированными `.glb`-моделями.
 2. **Эталонная коллекция из 5 готовых спектаклей** ([«Примеры презентаций»](presentations/) в коде и [«Примеры экспорта»](exports/) в виде собранных `.pptx`, превью и текстов выступлений) — **46 слайдов** и **53 исходные трёхмерные модели**, созданных процедурно на Python в Blender без единого стороннего ассета.
+3. **Показ без установленного PowerPoint или на старой версии, которая не умеет живое 3D**: автономная HTML-презентация воспроизводит те же слайды и анимированные модели в современном браузере, без интернета. Как её собирать для других проектов — в [`главе 07`](train-ai/07-html-fallback.md); готовый образец — [интерактивный MLOps HTML](exports/mlops-interactive-presentation.html).
 
 ```diff
 - Плоский слайд: статичный PNG на фоне шаблона и ручная расстановка фигур мышью
@@ -1474,7 +1475,7 @@ x_k = x_0 + \frac{k}{N - 1}(x_1 - x_0), \qquad r_{z,k} = (-146^\circ \cdot k) \b
 ```text
 MyWorkAiBrain/
 ├── AGENTS.md                        # Операционный плейбук для ИИ-агентов (правила, конвейер, запреты)
-├── train-ai/                        # Полный курс из 6 глав + рабочие сниппеты в train-ai/examples/
+├── train-ai/                        # Полный курс из 7 глав + рабочие сниппеты в train-ai/examples/
 ├── exports/                         # «Примеры экспорта» — готовые .pptx, контакт-листы и скрипты речи
 ├── presentations/                   # «Примеры презентаций» — исходный код всех 4 проектов и общий движок
 │   ├── cantillon/                   #   10 слайдов · Ричард Кантильон (14 .glb + эталон rig.py)
@@ -1487,7 +1488,7 @@ MyWorkAiBrain/
 
 ---
 
-## Учебник в шести главах · [`train-ai/`](train-ai/)
+## Учебник в семи главах · [`train-ai/`](train-ai/)
 
 Если к репозиторию подключается новый ИИ-агент (Claude Code, Cursor, Codex, Windsurf, Arena) — дайте ему прочитать [`AGENTS.md`](AGENTS.md), а затем профильные главы учебника:
 
@@ -1500,6 +1501,7 @@ MyWorkAiBrain/
 | **04** | [`04-3d-v-pptx.md`](train-ai/04-3d-v-pptx.md) | Схема `am3d:model3d`, автозапуск `a3danim:embedAnim`, расчёт `CAMZ` и переход `Morph` |
 | **05** | [`05-sborka-prezentacii.md`](train-ai/05-sborka-prezentacii.md) | Декларативная вёрстка в `Slide`, типографика 16:9, фоны `stage.py` и заметки спикера |
 | **06** | [`06-proverka-i-oshibki.md`](train-ai/06-proverka-i-oshibki.md) | Валидация пакета `.pptx`, визуальный аудит контакт-листов и каталог частых поломок |
+| **07** | [`07-html-fallback.md`](train-ai/07-html-fallback.md) | Автономный HTML-плеер с живыми GLB-моделями для старого PowerPoint или показа без установленного PowerPoint |
 
 ---
 
