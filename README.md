@@ -26,7 +26,7 @@
 Репозиторий решает сразу две задачи:
 
 1. **Учебник и плейбук для ИИ-агентов** ([`AGENTS.md`](AGENTS.md) + курс из 6 глав в [`train-ai/`](train-ai/)), по которому агент с первой попытки собирает валидный `.pptx` с живыми крутящимися и самодвижущимися `.glb`-моделями, не спотыкаясь о закрытые тонкости движка PowerPoint.
-2. **Эталонная коллекция из 5 готовых спектаклей** ([«Примеры презентаций»](presentations/) в коде и [«Примеры экспорта»](exports/) в виде собранных `.pptx`, превью и текстов выступлений) — **43 слайда** и **47 трёхмерных моделей**, созданных процедурно на Python в Blender без единого стороннего ассета.
+2. **Эталонная коллекция из 5 готовых спектаклей** ([«Примеры презентаций»](presentations/) в коде и [«Примеры экспорта»](exports/) в виде собранных `.pptx`, превью и текстов выступлений) — **45 слайдов** и **53 исходные трёхмерные модели**, созданных процедурно на Python в Blender без единого стороннего ассета.
 
 ```diff
 - Плоский слайд: статичный PNG на фоне шаблона и ручная расстановка фигур мышью
@@ -1376,7 +1376,7 @@ endsolid myworkaibrain_armillary
 | **Йозеф Шумпетер** | `15` · `14 .glb` | [`.pptx` (14 МБ)](exports/schumpeter-3d-presentation.pptx) · [скрипт](exports/schumpeter-presentation-script.md) | [`presentations/schumpeter/`](presentations/schumpeter/) | Паровоз инноваций (`27 656 Δ`), маятник Ньютона, глобус, песочные часы, шахматный король, шестерня прогресса `!!gear` |
 | **Три чуда** | `3` · `4 .glb` | [`.pptx` (3.5 МБ)](exports/wow-3d-wonders.pptx) · [скрипт](exports/wow-wonders-script.md) | [`presentations/wow/`](presentations/wow/) | Концентрат скелетной магии: маяк с двойным лучом (`14` костей), ярмарочная карусель (`5` костей), торнадо с молнией (`15` костей) |
 | **Остров огня** | `1` · `3 .glb` | [`.pptx` (2.0 МБ)](exports/fun-fire-island.pptx) · [скрипт](exports/fun-fire-island-script.md) | [`presentations/fun/`](presentations/fun/) | Пять живых размещений на одном слайде (`64` кости суммарно): вулкан с орбитальным драконом (`40` костей), кипящая лава и парные факелы |
-| **MLOps: модель живёт в цикле** | `14` · `12 .glb` | [`.pptx` (9.0 МБ)](exports/mlops-3d-presentation.pptx) · [речь](exports/mlops-presentation-script.md) · [источники](exports/mlops-presentation-sources.md) | [`presentations/mlops/`](presentations/mlops/) | Big Data → обучение → registry → serving → мониторинг и retraining; разносилуэтные экспонаты, gated AI-агенты и три математических кейса с различимыми статусами проверки |
+| **MLOps: прогноз должен работать в реальной жизни** | `16` · `18 .glb` | [`.pptx` (10.8 МБ)](exports/mlops-3d-presentation.pptx) · [речь](exports/mlops-presentation-script.md) · [источники](exports/mlops-presentation-sources.md) · [превью](exports/mlops-preview.jpg) | [`presentations/mlops/`](presentations/mlops/) | Сюжет от спроса в столовой к жизненному циклу модели, проверке кандидата, безопасному выпуску и мониторингу; таблицы российских и мировых кейсов, условный числовой пример, 18 тематических 3D-моделей и план первого месяца |
 
 <br/>
 
