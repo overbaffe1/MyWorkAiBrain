@@ -18,6 +18,10 @@
 
 Готовые выходные файлы всех пяти проектов лежат в [`../exports/`](../exports/) («Примеры экспорта»).
 
+## Дополнительный CAD-пилот · Sculta
+
+[`sculta/`](sculta/) — необязательный эксперимент для статических механических деталей: двухшестерённый редуктор с исходником Sculta-Pipe, strict-проверкой геометрии, четырёхракурсным PNG, размерным SVG и GLB/STL-экспортами. Это не шестая презентация и не обязательная зависимость: PowerPoint-риггинг и анимация по-прежнему делаются в Blender.
+
 ---
 
 ## Общий движок и инструменты внутри `presentations/`
@@ -27,6 +31,7 @@
 | Путь | Назначение |
 |---|---|
 | [`tools/setup-env.sh`](tools/setup-env.sh) | Поднимает всё окружение в чистой песочнице без `apt` и GPU: `bpy` (headless Blender), X11/GL-заглушки в `/tmp/bstub`, `pillow`, `numpy`, `python-pptx` и `npm i` в `schumpeter/` |
+| [`sculta/`](sculta/) · [`build.py`](sculta/build.py) | Необязательный пиненный Sculta-пилот: параметрический статический редуктор, watertight/assembly critique, quad PNG, размерный SVG, GLB и STL — без Sculta в обязательных зависимостях проекта |
 | [`tools/validate-pptx.py`](tools/validate-pptx.py) | Универсальная структурная проверка готового `.pptx` (валидность XML, наличие `am3d:model3d`, уникальность имён, `embedAnim`, эффект «Сцена», Morph, заметки, отсутствие Draco) |
 | [`tools/contact-sheet.py`](tools/contact-sheet.py) | Склейка `preview/slide-*.png` в единый подписанный лист `exports/<slug>-preview.jpg` для быстрой визуальной проверки вёрстки |
 | [`tools/build-readme-assets.py`](tools/build-readme-assets.py) | Генератор выставочной витрины `.github/assets/`: проекция реальных `.glb` в гравюры и рентген костей, экспорт `.stl`-слепков, печати и карта репозитория |
