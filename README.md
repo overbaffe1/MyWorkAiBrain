@@ -1177,6 +1177,8 @@ endsolid myworkaibrain_orbitarium
 | **Остров огня** | `1` · `3 .glb` | [`.pptx` (2.0 МБ)](exports/fun-fire-island.pptx) · [скрипт](exports/fun-fire-island-script.md) | [`presentations/fun/`](presentations/fun/) | Пять живых размещений на одном слайде (`64` кости суммарно): вулкан с орбитальным драконом (`40` костей), кипящая лава и парные факелы |
 | **MLOps: как довести прогноз до реальной работы** | `17` · `18 .glb` | [`.pptx` (9.8 МБ)](exports/mlops-3d-presentation.pptx) · [автономный HTML](exports/mlops-interactive-presentation.html) · [речь](exports/mlops-presentation-script.md) · [источники](exports/mlops-presentation-sources.md) · [превью](exports/mlops-preview.jpg) | [`presentations/mlops/`](presentations/mlops/) | Сквозная история кофейного спроса, проверка кандидата и безопасный выпуск; учебный числовой пример, десять атрибутированных корпоративных кейсов, 18 тематических 3D-моделей и план старта для одной модели |
 
+> **Отдельно от пяти презентаций:** [необязательный Sculta CAD-пилот](presentations/sculta/) — статический редуктор с [четырёхракурсным превью](presentations/sculta/assets/gear-train-quad.png), размерным SVG и воспроизводимой проверкой геометрии. Blender остаётся основным для PowerPoint-анимации.
+
 <br/>
 
 ### Живое движение в кадре · *Остров огня* (`64` кости на одном слайде)
@@ -1275,7 +1277,7 @@ MyWorkAiBrain/
 ├── AGENTS.md                        # Операционный плейбук для ИИ-агентов (правила, конвейер, запреты)
 ├── train-ai/                        # Полный курс из 7 глав + рабочие сниппеты в train-ai/examples/
 ├── exports/                         # «Примеры экспорта» — готовые .pptx, контакт-листы и скрипты речи
-├── presentations/                   # «Примеры презентаций» — исходный код всех 4 проектов и общий движок
+├── presentations/                   # «Примеры презентаций» — исходный код пяти проектов, Sculta-пилот и общий движок
 │   ├── cantillon/                   #   10 слайдов · Ричард Кантильон (14 .glb + эталон rig.py)
 │   ├── schumpeter/                  #   15 слайдов · Йозеф Шумпетер (ядро lib.js + pptx3d.js + render.py)
 │   ├── wow/                         #    3 слайда  · Три чуда: маяк, карусель, торнадо
