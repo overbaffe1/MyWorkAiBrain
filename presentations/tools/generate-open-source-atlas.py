@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the procedural, high-detail ASCII STL embedded in the repository README.
+"""Generate the procedural Atlas STL assets and the README's inline Orbitarium sculpture.
 
-The sculpture is an Atlas-inspired open-source guardian holding a GitHub-like
-repository world. No external meshes, images, or runtime dependencies are used.
+No external meshes, images, or runtime dependencies are used.
 """
 from __future__ import annotations
 import math
@@ -14,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 INLINE = "--inline" in sys.argv
 COMPACT = "--compact" in sys.argv
 QUALITY = 0.18 if INLINE else (0.30 if COMPACT else 1.0)
-OUT = Path("/tmp/inline-atlas.stl") if INLINE else (ROOT / ".github/assets/exhibits/open-source-atlas-lite.stl" if COMPACT else ROOT / ".github/assets/exhibits/open-source-atlas.stl")
+OUT = Path("/tmp/inline-orbitarium.stl") if INLINE else (ROOT / ".github/assets/exhibits/open-source-atlas-lite.stl" if COMPACT else ROOT / ".github/assets/exhibits/open-source-atlas.stl")
 TRIS: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]] = []
 
 def V(x, y, z): return (float(x), float(y), float(z))
@@ -169,56 +168,41 @@ def meridian_path(lon, lat0, lat1, center, radius, count=30):
     count=max(8,round(count*QUALITY))
     return [globe_point(lat0+(lat1-lat0)*i/count,lon,radius,center) for i in range(count+1)]
 
-def build_inline_atlas():
-    """Small ASCII STL designed specifically for GitHub's inline README turntable."""
-    # Compact turntable mesh: preserve the recognizable silhouette and key globe details.
-    lathe([(1.00,0),(1.12,.12),(.74,.34)],12)
-    torus((0,0,.24),.92,.055,around=12,tube_n=3)
-    for x in (-.48,.48):
-        ellipsoid((x,-.12,.52),(.28,.39,.16),6,4,fixed=True)
-        tapered_link(V(x,0,.60),V(x*.72,0,2.72),.24,.30,5)
-    ellipsoid((0,0,2.90),(.43,.31,.34),6,4,fixed=True)
-    ellipsoid((0,0,3.48),(.60,.36,.58),8,5,fixed=True)
-    for x in (-.30,.30): ellipsoid((x,-.29,3.55),(.30,.12,.24),6,4,fixed=True)
-    # Raised arms support the globe from both sides.
-    for sign in (-1,1):
-        shoulder=V(sign*.58,0,3.86); elbow=V(sign*.84,-.04,4.55); wrist=V(sign*.67,-.28,5.37)
-        tapered_link(shoulder,elbow,.16,.14,5)
-        tapered_link(elbow,wrist,.14,.11,5)
-        ellipsoid((sign*.66,-.40,5.40),(.14,.12,.15),6,4,fixed=True)
-    # Simple head, swept hair and beard.
-    tapered_link(V(0,0,3.98),V(0,0,4.25),.13,.12,5)
-    ellipsoid((0,0,4.50),(.27,.24,.32),8,5,fixed=True)
-    ellipsoid((0,.05,4.69),(.28,.23,.16),6,4,fixed=True)
-    ellipsoid((0,-.20,4.27),(.17,.09,.16),6,4,fixed=True)
-    # Compact celestial globe with a simple armillary grid.
-    C=V(0,0,6.35); R=1.26
-    ellipsoid(C,(R,R,R),10,6,fixed=True)
-    for lat in (0,): tube(latlon_path(lat,-180,180,C,R*1.015,8),.018,3)
-    for lon in (-90,90):
-        tube([globe_point(-72+144*i/6,lon,R*1.016,C) for i in range(7)],.016,3)
-    torus(C,R+.10,.025,axis=(1,.12,.24),around=12,tube_n=3)
-    sphere_patch([(-8,-72),(12,-68),(22,-51),(8,-38),(-8,-48)],C,R,.045)
-    # Raised Octocat-like GitHub seal on the front hemisphere.
-    torus((0,-1.33,6.35),.42,.025,axis=(0,1,0),around=12,tube_n=3)
-    ellipsoid((0,-1.40,6.42),(.20,.055,.18),6,4,fixed=True)
-    cone((-.13,-1.39,6.56),(-.19,-1.38,6.75),.07,5)
-    cone((.13,-1.39,6.56),(.19,-1.38,6.75),.07,5)
-    ellipsoid((0,-1.40,6.12),(.14,.05,.18),6,4,fixed=True)
-    tube([V(.13,-1.40,6.00),V(.27,-1.39,6.03),V(.30,-1.38,6.15)],.022,3)
-    # The inline block is valid ASCII STL; the full binary models remain linked below it.
-    lines=["solid myworkaibrain_atlas_inline"]
+def build_inline_orbitarium():
+    """Build a compact, elegant desk sculpture: a moon held in three orbital rings."""
+    # A tiered dark-academia plinth and slender turned stem.
+    lathe([(0.78,0.00),(0.94,0.08),(0.94,0.18),(0.72,0.26),
+           (0.56,0.34),(0.25,0.48),(0.17,1.48)], 24)
+    torus((0,0,0.17),0.83,0.045,around=24,tube_n=5)
+    torus((0,0,0.42),0.27,0.035,around=20,tube_n=5)
+    torus((0,0,1.37),0.19,0.035,around=20,tube_n=5)
+
+    center=V(0,0,2.24)
+    ellipsoid(center,(0.72,0.72,0.72),16,10,fixed=True)
+
+    # Three intersecting armillary rings give the simple silhouette a graceful twist.
+    axes=((0.10,0.18,1.0),(1.0,0.12,0.30),(-0.34,1.0,0.20))
+    for axis in axes:
+        torus(center,0.99,0.045,axis=axis,around=32,tube_n=6)
+
+    # Three tiny moons sit on different paths; the rest of each orbit stays clean.
+    for axis,angle,radius in ((axes[0],0.62,0.13),(axes[1],2.45,0.105),(axes[2],4.85,0.12)):
+        u,v,_=basis(axis)
+        point=add(center,add(mul(u,1.00*math.cos(angle)),mul(v,1.00*math.sin(angle))))
+        ellipsoid(point,(radius,radius,radius),8,5,fixed=True)
+
+    lines=["solid myworkaibrain_orbitarium"]
     for a,b,c in TRIS:
         n=cross(sub(b,a),sub(c,a)); nl=length(n)
         if nl<1e-10: continue
         n=mul(n,1/nl)
-        lines.append(f"facet normal {n[0]:.2f} {n[1]:.2f} {n[2]:.2f} outer loop vertex {a[0]:.2f} {a[1]:.2f} {a[2]:.2f} vertex {b[0]:.2f} {b[1]:.2f} {b[2]:.2f} vertex {c[0]:.2f} {c[1]:.2f} {c[2]:.2f} endloop endfacet")
-    lines.append("endsolid myworkaibrain_atlas_inline")
+        lines.append(f"facet normal {n[0]:.3f} {n[1]:.3f} {n[2]:.3f} outer loop vertex {a[0]:.3f} {a[1]:.3f} {a[2]:.3f} vertex {b[0]:.3f} {b[1]:.3f} {b[2]:.3f} vertex {c[0]:.3f} {c[1]:.3f} {c[2]:.3f} endloop endfacet")
+    lines.append("endsolid myworkaibrain_orbitarium")
     OUT.write_text("\n".join(lines)+"\n",encoding="ascii")
     print(f"Wrote {OUT}: {len(TRIS):,} triangles, {OUT.stat().st_size/1024:.1f} KiB ASCII")
 
 if INLINE:
-    build_inline_atlas()
+    build_inline_orbitarium()
     sys.exit(0)
 
 # --- A stepped, engraved, collector-grade plinth ---
