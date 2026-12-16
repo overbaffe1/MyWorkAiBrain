@@ -15,6 +15,7 @@
    * [`04-3d-v-pptx.md`](train-ai/04-3d-v-pptx.md) — устройство `am3d:model3d`, расчёт камеры, `a3danim:embedAnim`, эффект «Сцена» и Morph.
    * [`05-sborka-prezentacii.md`](train-ai/05-sborka-prezentacii.md) — API `lib.js`, дизайн-система слайдов, типографика, драматургия и заметки докладчика.
    * [`06-proverka-i-oshibki.md`](train-ai/06-proverka-i-oshibki.md) — чек-лист приёмки и полный список граблей PowerPoint / Blender.
+   * [`07-html-fallback.md`](train-ai/07-html-fallback.md) — автономный HTML-плеер с живыми GLB-моделями, когда старый PowerPoint не показывает 3D.
    * [`train-ai/examples/`](train-ai/examples/) — минимальный end-to-end пример на ~100 строк (`box_with_lid.py` + `mini_deck.js`).
 2. **[`presentations/`](presentations/) — Примеры презентаций (и общий движок)**:
    * **Общий движок** (импортируй его, не переписывай с нуля):
@@ -28,6 +29,7 @@
      * *Длинный структурированный доклад и ядро движка* → [`presentations/schumpeter/`](presentations/schumpeter/) (15 слайдов, 14 экспонатов + шестерня прогресса).
      * *Короткий визуальный шоурил со сложной динамикой* → [`presentations/wow/`](presentations/wow/) (3 слайда: маяк, карусель, торнадо).
      * *Мульти-модельная сцена / диорама на одном слайде* → [`presentations/fun/`](presentations/fun/) (5 живых моделей одновременно, 64 кости).
+     * *Интерактивная HTML-версия для старого PowerPoint* → [`presentations/mlops/`](presentations/mlops/) и [`train-ai/07-html-fallback.md`](train-ai/07-html-fallback.md) (автономный Three.js-плеер, живые GLB, кнопки, клавиатура и миниатюры).
 3. **[`exports/`](exports/) — Примеры экспорта**:
    * Образец того, какие именно файлы и какого качества должны лежать в `exports/` по завершении работы (см. [`exports/README.md`](exports/README.md)).
 
@@ -42,6 +44,7 @@
 3. `exports/<slug>-presentation-sources.md` — таблица проверенных источников «Слайд | Факт / тезис | Источник» + библиография (для содержательных и учебных докладов).
 4. `exports/<slug>-preview.jpg` — контакт-лист всех слайдов, проверенный тобой визуально (без наложений, обрезанных строк и мелкого текста).
 5. `exports/<slug>-animations-preview.gif` — анимированная GIF-сетка всех 3D-экспонатов, отрендеренная из реальных экспортированных `.glb`.
+6. **Если пользователь показывает доклад на старом PowerPoint или просит браузерный формат:** `exports/<slug>-interactive-presentation.html` — один автономный файл с теми же слайдами и анимированными GLB-моделями. Делай его по [`train-ai/07-html-fallback.md`](train-ai/07-html-fallback.md); HTML-превью из `lib.js` с PNG-моделями не является заменой живому 3D.
 
 ---
 
@@ -161,4 +164,4 @@ GLB_DIR=$PWD/models/glb LD_LIBRARY_PATH=/tmp/bstub KEEP=1 FRAMES=8 PX=300 SAMPLE
 7. **Исключать коллекцию `glTF_not_exported`** при повторном импорте в Blender (уже учтено в `render.py`), иначе служебная икосфера костей сломает масштаб камеры.
 8. **Применять все модификаторы и `transform_apply` до привязки к костям и экспорта** (`export_rigged` делает это сам).
 9. **Не ставить `inset: 0` в `pptxgenjs`** (он игнорируется) — используй `margin: [0, 0, 0, 0]` (уже зашито в `lib.js`).
-10. **Честно предупреждать пользователя в ответе:** живое 3D и Morph работают в **PowerPoint 365 / PowerPoint 2021+** (Windows/macOS); в старых версиях, Google Slides, Keynote, LibreOffice и веб-просмотрщиках автоматически показываются встроенные статичные PNG-рендеры (`mc:Fallback`).
+10. **Честно предупреждать пользователя в ответе:** живое 3D и Morph работают в **PowerPoint 365 / PowerPoint 2021+** (Windows/macOS); в старых версиях, Google Slides, Keynote, LibreOffice и веб-просмотрщиках обычно остаются встроенные статичные PNG-рендеры (`mc:Fallback`). Если пользователю нужны анимированные модели на старом компьютере, предложи автономный HTML-плеер по [`train-ai/07-html-fallback.md`](train-ai/07-html-fallback.md); для него нужен браузер с поддержкой WebGL.
