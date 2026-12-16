@@ -26,6 +26,7 @@
 | **Йозеф Шумпетер** (`presentations/schumpeter`) | `schumpeter-3d-presentation.pptx`<br>`schumpeter-presentation-script.md`<br>`schumpeter-preview.jpg` | 15 | 14 процедурных 3D-моделей + Morph-хореография, вращающаяся латунная шестерня прогресса и контакт-лист |
 | **Три чуда** (`presentations/wow`) | `wow-3d-wonders.pptx`<br>`wow-wonders-script.md`<br>`wow-preview.jpg` | 3 | Короткий шоурил из 3 сложных составных анимаций (маяк, карусель, торнадо) + контакт-лист |
 | **Остров огня** (`presentations/fun`) | `fun-fire-island.pptx`<br>`fun-fire-island-script.md` | 1 | 5 одновременно работающих 3D-моделей на одном слайде (64 кости: вулкан, дракон, факелы, лава) |
+| **MLOps: как довести прогноз до реальной работы** (`presentations/mlops`) | `mlops-3d-presentation.pptx`<br>`mlops-presentation-script.md`<br>`mlops-presentation-sources.md`<br>`mlops-preview.jpg`<br>`mlops-animations-preview.gif`<br>`mlops-interactive-presentation.html` (автономный 3D-плеер)<br>`mlops-100-questions.md` | 17 | 18 процедурных 3D-экспонатов; сквозной кофейный пример, десять атрибутированных кейсов, заметки докладчика и 100 вопросов для подготовки |
 
 ---
 
@@ -35,6 +36,7 @@
 python3 presentations/tools/validate-pptx.py exports/cantillon-3d-presentation.pptx
 python3 presentations/tools/validate-pptx.py exports/wow-3d-wonders.pptx
 python3 presentations/tools/validate-pptx.py exports/fun-fire-island.pptx
+python3 presentations/tools/validate-pptx.py exports/mlops-3d-presentation.pptx --expect-slides 17
 python3 presentations/tools/validate-pptx.py exports/schumpeter-3d-presentation.pptx --allow-static
 ```
 
