@@ -426,7 +426,174 @@ def finale():
 
 
 
-MODELS={"lifecycle":loop_engine,"datalake":lake,"pipeline":pipeline,"gpu":gpu,"registry":registry,"serving":serving,"canary":canary,"monitor":monitor,"retrain":retrain,"architecture":architecture,"agents":agent_swarm,"finale":finale}
+def cafe():
+    """Friendly campus cafeteria: forecast decisions connect to actual plates and demand."""
+    r=base()
+    box("cafe_base",(1.90,1.20,.14),(0,0,-.54),"navy",.045)
+    # Back wall, wide service counter, and striped awning create a readable shop silhouette.
+    box("cafe_back",(1.08,.14,.76),(0,.31,-.05),"silicon",.035)
+    box("cafe_window",(.78,.025,.36),(0,.225,.02),"teal",.018)
+    bar("counter",0,-.12,-.05,1.48,.40,.18,"walnut",.025)
+    bar("counter_edge",0,-.13,.055,1.52,.42,.045,"brass",.012)
+    box("awning",(1.72,.48,.09),(0,-.12,.44),"teal",.025)
+    for i in range(7):
+        x=-.72+i*.24
+        bar("awning_stripe",x,-.18,.493,.12,.43,.012,"red" if i%2==0 else "ivory",.004)
+    # Two small tables with plates, food and seats.
+    for j,x in enumerate([-.55,.55]):
+        y=-.58
+        cyl("table_top",.22,.055,(x,y,-.02),"walnut",seg=32,bevel=.012)
+        cyl("table_pedestal",.045,.30,(x,y,-.20),"steel",seg=16,bevel=.008)
+        for dx,dy in [(-.13,0),(.13,0),(0,.13)]:
+            cyl("table_foot",.026,.22,(x+dx,y+dy,-.39),"brass",seg=12,bevel=.006)
+        cyl("plate",.12,.018,(x,y,.02),"ivory",seg=32,bevel=.004)
+        sphere("meal",.067,(x-.025,y,.071),"gold" if j==0 else "ember",20,12)
+        for k in range(3): sphere("meal_detail",.018,(x+.025+k*.025,y-.025,.082),"leaf",10,6)
+        box("chair_seat",(.22,.20,.07),(x,y+.34,-.13),"teal",.018)
+        for dx in [-.08,.08]: bar("chair_leg",x+dx,y+.34,-.33,.025,.025,.36,"steel",.006)
+    # An order token travels from the counter to the table: forecast-to-action made tangible.
+    mark=r.mark(); box("order_token",(.13,.07,.10),(-.68,-.12,.16),"glow",.018); r.take(mark,"order_token",head=(-.68,-.12,.16))
+    def anim(t):
+        u=.5-.5*math.cos(TAU*t)
+        return {"order_token":{"loc":(1.30*u-.68,-.12-.40*u,.16+.08*math.sin(TAU*t))}}
+    export_rigged("cafe",r,anim,5)
+
+
+def forecast():
+    """A physical chart showing actual demand separating from a stale forecast."""
+    r=base()
+    box("chart_base",(1.82,.92,.14),(0,0,-.52),"navy",.045)
+    box("chart_panel",(1.64,.09,1.16),(0,.20,.08),"silicon",.035)
+    # Plot axes and unobtrusive grid.
+    bar("axis_y",-.62,.135,.10,.025,.018,.78,"ivory",.004)
+    bar("axis_x",0,.135,-.29,1.28,.018,.025,"ivory",.004)
+    for i in range(1,5): bar("grid",-.60+i*.30,.135,-.12,.012,.012,.47,"steel",.003)
+    xs=[-.48,-.29,-.10,.09,.28,.47]
+    pred=[-.12,-.04,.04,.10,.14,.17]
+    actual=[-.12,-.02,.05,.10,.27,.36]
+    for i,(x,zp,za) in enumerate(zip(xs,pred,actual)):
+        cyl("forecast_bar",.035,.08,(x,.105,zp),"cyan",seg=16,bevel=.006)
+        sphere("actual_point",.052,(x,.08,za),"red" if i>=4 else "glow",18,10)
+        if i:
+            tube("forecast_line",[(xs[i-1],.09,pred[i-1]),(x,.09,zp)],.013,"cyan",res=2,smooth_curve=False)
+            tube("actual_line",[(xs[i-1],.065,actual[i-1]),(x,.065,za)],.018,"red" if i>=4 else "gold",res=2,smooth_curve=False)
+    # A clear warning beacon sits over the point where reality changed.
+    bar("trend_marker",.30,.02,.48,.035,.035,.28,"red",.008)
+    sphere("trend_beacon",.075,(.30,.02,.64),"star",18,10)
+    for x in [-.55,.55]: bar("stand",x,.20,-.43,.06,.12,.27,"brass",.01)
+    mark=r.mark(); sphere("chart_cursor",.06,(xs[0],-.04,.02),"glow",16,10); r.take(mark,"chart_cursor",head=(xs[0],-.04,.02))
+    def anim(t):
+        i=min(4,int(t*5)); u=t*5-i
+        z0=actual[i];z1=actual[min(i+1,5)]
+        return {"chart_cursor":{"loc":(xs[i]*(1-u)+xs[min(i+1,5)]*u,-.04,z0*(1-u)+z1*u)}}
+    export_rigged("forecast",r,anim,5)
+
+
+def timeline():
+    """Point-in-time timeline with the future label visibly separated by a gate."""
+    r=base()
+    box("time_base",(1.92,.90,.13),(0,0,-.53),"navy",.04)
+    bar("time_rail",0,0,-.12,1.64,.07,.06,"steel",.012)
+    xs=[-.68,-.36,-.04,.28,.60]
+    mats=["cyan","teal","glow","red","red"]
+    for i,x in enumerate(xs):
+        cyl("time_node",.075,.12,(x,0,-.02),mats[i],seg=12,bevel=.012)
+        bar("node_tick",x,0,-.24,.018,.04,.22,"ivory",.003)
+    # Prediction checkpoint and barrier before future labels.
+    bar("prediction_gate",.18,-.06,.16,.045,.10,.62,"green",.012)
+    bar("gate_cap",.18,-.06,.48,.33,.12,.05,"green",.012)
+    box("future_flag",(.25,.06,.16),(.64,-.03,.30),"red",.018)
+    # A clock face over the prediction time makes the example intuitive.
+    cyl("clock_face",.23,.055,(-.04,.30,.34),"silicon",seg=40,bevel=.01)
+    torus("clock_bezel",.23,.018,(-.04,.30,.38),"brass",seg=40,mseg=8)
+    bar("clock_hand",-.04,.25,.40,.018,.018,.15,"ivory",.003,rot=(0,0,-.65))
+    for i,x in enumerate(xs): sphere("timeline_bead",.038,(x,-.095,-.02),"glow" if i==2 else mats[i],14,8)
+    mark=r.mark(); sphere("now_pulse",.07,(xs[0],-.13,.08),"glow",18,10);r.take(mark,"now_pulse",head=(xs[0],-.13,.08))
+    def anim(t):
+        u=.5-.5*math.cos(TAU*t)
+        return {"now_pulse":{"loc":(xs[0]+(xs[2]-xs[0])*u,-.13,.08+.025*math.sin(TAU*t))}}
+    export_rigged("timeline",r,anim,5)
+
+
+def runbook():
+    """Open experiment notebook with version tabs and a stamped saved result."""
+    r=base()
+    box("book_base",(1.82,1.12,.13),(0,0,-.54),"navy",.04)
+    # Two open pages with a raised center spine.
+    box("left_page",(.76,.84,.10),(-.40,0,-.25),"paper",.025,rot=(0,0,-.035))
+    box("right_page",(.76,.84,.10),(.40,0,-.25),"ivory",.025,rot=(0,0,.035))
+    bar("book_spine",0,0,-.16,.075,.90,.17,"brass",.012)
+    # Ruled lines and human-readable tag shapes; text itself remains on the slide.
+    for i in range(5):
+        z=-.42+i*.13
+        bar("left_rule",-.40,-.09,z,.54,.012,.012,"steel",.003)
+        bar("right_rule",.40,-.09,z,.54,.012,.012,"steel",.003)
+    for x,mat in [(-.70,"cyan"),(-.49,"teal"),(-.28,"brass"),(.18,"green"),(.42,"red"),(.66,"cyan")]:
+        box("version_tab",(.09,.045,.18),(x,-.42,-.10),mat,.008)
+    # Snapshot disk + model weight as linked physical artifacts.
+    cyl("snapshot_disk",.19,.075,(-.48,.20,-.08),"teal",seg=32,bevel=.012)
+    torus("disk_ring",.14,.014,(-.48,.20,-.035),"cyan",seg=32,mseg=6)
+    box("model_artifact",(.30,.24,.18),(.48,.20,-.05),"silicon",.022)
+    for i in range(3): sphere("artifact_pin",.028,(.38+i*.10,.065,.055),"glow",12,8)
+    mark=r.mark(); sphere("saved_pulse",.065,(.70,.15,.18),"glow",18,10); r.take(mark,"saved_pulse",head=(.70,.15,.18))
+    def anim(t): return {"saved_pulse":{"scale":1+.22*(.5+.5*math.sin(TAU*t))},"model_artifact":{"rot":[((0,0,1),3*math.sin(TAU*t))]}}
+    export_rigged("runbook",r,anim,5)
+
+
+def quality_gate():
+    """A balance beam and pass/hold lanes show why candidates need more than one score."""
+    r=base()
+    box("gate_base",(1.78,1.05,.13),(0,0,-.54),"navy",.04)
+    cyl("fulcrum",.14,.45,(0,0,-.14),"brass",seg=6,bevel=.025)
+    mark=r.mark(); bar("balance_beam",0,0,.12,1.48,.10,.10,"steel",.018); r.take(mark,"balance_beam",head=(0,0,.12))
+    # Suspended pans.
+    for x in [-.58,.58]:
+        tube("pan_cable",[(x,0,.08),(x,0,-.12)],.012,"ivory",res=2,smooth_curve=False)
+        torus("balance_pan",.23,.025,(x,0,-.20),"cyan" if x<0 else "red",seg=40,mseg=8)
+    # Candidate stack and guardrail token.
+    for i in range(3):
+        box("candidate_tile",(.13,.10,.10),(-.58-.08*i,0,-.12),"cyan" if i<2 else "teal",.012)
+    for i in range(2): sphere("guardrail_weight",.08,(.53+i*.11,0,-.15),"gold",18,10)
+    # The gate separates an approved lane from a hold lane.
+    bar("gate_post",0,-.25,.35,.045,.06,.60,"green",.012)
+    bar("gate_lintel",0,-.25,.65,.44,.06,.05,"green",.012)
+    mark=r.mark(); sphere("pass_light",.05,(0,-.30,.68),"glow",16,10); r.take(mark,"pass_light",head=(0,-.30,.68))
+    for x,mat in [(-.58,"cyan"),(.58,"red")]: 
+        box("result_lane",(.50,.30,.07),(x,-.38,-.41),"navy",.018)
+        for k in range(3): sphere("result_dot",.035,(x-.14+k*.14,-.55,-.35),mat,12,8)
+    def anim(t): return {"pass_light":{"scale":1+.24*(.5+.5*math.sin(TAU*t))},"balance_beam":{"rot":[((0,1,0),4*math.sin(TAU*t))]}}
+    export_rigged("quality",r,anim,5)
+
+
+def case_globe():
+    """A globe with connected case markers: MLOps is shared across industries and regions."""
+    r=base()
+    box("globe_base",(1.52,1.02,.14),(0,0,-.53),"navy",.04)
+    # Axial support and globe.
+    tube("axis",[(0,0,-.42),(0,0,.68)],.025,"brass",res=3,smooth_curve=False)
+    sphere("earth",.47,(0,0,.10),"teal",48,32)
+    # Latitude and longitude rings, deliberately sparse and legible.
+    for lat in [-.55,0,.55]:
+        rr=.47*math.cos(lat)
+        torus("latitude",rr,.012,(0,0,.10+.47*math.sin(lat)),"cyan",seg=64,mseg=6)
+    for ang in [0,math.pi/3,2*math.pi/3]:
+        pts=[]
+        for i in range(49):
+            a=-math.pi/2+math.pi*i/48
+            pts.append((.47*math.cos(a)*math.cos(ang),.47*math.cos(a)*math.sin(ang),.10+.47*math.sin(a)))
+        tube("longitude",pts,.010,"steel",res=2,smooth_curve=False)
+    locs=[(-.22,-.36,.16),(.24,-.33,.29),(-.35,.18,.23),(.16,.27,.44),(.39,.06,-.10)]
+    for i,loc in enumerate(locs):
+        sphere("case_node",.055,loc,["glow","red","gold","ivory","cyan"][i],20,12)
+        tube("case_link",[(0,0,.10),loc],.012,"glow" if i==0 else "ivory",res=2,smooth_curve=False)
+    for x in [-.48,.48]:
+        bar("globe_support",x,0,-.22,.045,.06,.60,"steel",.01)
+    mark=r.mark(); sphere("orbit",.04,(.47,0,.10),"glow",14,8);r.take(mark,"orbit",head=(.47,0,.10))
+    def anim(t): return {"orbit":{"rot":[((0,0,1),360*t)]},"earth":{"rot":[((0,0,1),12*math.sin(TAU*t))]}}
+    export_rigged("caseworld",r,anim,5)
+
+
+MODELS={"cafe":cafe,"forecast":forecast,"lifecycle":loop_engine,"timeline":timeline,"runbook":runbook,"quality":quality_gate,"datalake":lake,"pipeline":pipeline,"gpu":gpu,"registry":registry,"serving":serving,"canary":canary,"monitor":monitor,"retrain":retrain,"architecture":architecture,"agents":agent_swarm,"caseworld":case_globe,"finale":finale}
 if __name__ == "__main__":
     wanted=sys.argv[1:] or list(MODELS)
     for key in wanted:
