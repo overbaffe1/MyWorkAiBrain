@@ -1,0 +1,16 @@
+{
+  "name": "mlops-interactive-presentation",
+  "private": true,
+  "description": "Offline, self-contained HTML player for the MLOps presentation with live 3D models",
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^158.0.1",
+    "esbuild": "^0.25.0",
+    "puppeteer-core": "^26.2.0"
+  },
+  "scripts": {
+    "build:html": "node html-build.js"
+  }
+}

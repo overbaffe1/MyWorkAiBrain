@@ -512,4 +512,5 @@ async function preview(){
  for(let i=0;i<pages.length;i++){if(want&&!want.includes(i+1))continue;const f=path.join(dir,`slide-${String(i+1).padStart(2,"0")}.html`);fs.writeFileSync(f,pages[i]);await page.goto("file://"+f,{waitUntil:"networkidle0"});await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:f.replace(".html",".png")});fs.unlinkSync(f);}
  await browser.close();console.log("previews ->",dir);
 }
-main().catch(e=>{console.error(e);process.exit(1);});
+if(require.main===module) main().catch(e=>{console.error(e);process.exit(1);});
+module.exports={slides,prepareModels,HEADS,W,H,A,SCH,MODELS};

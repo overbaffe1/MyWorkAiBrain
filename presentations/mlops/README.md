@@ -35,9 +35,15 @@ LD_LIBRARY_PATH=/tmp/bstub python3 models/make_models.py
 python3 stage.py
 node build.js --preview
 python3 ../../presentations/tools/contact-sheet.py preview ../../exports/mlops-preview.jpg --cols 3
-python3 ../../presentations/tools/validate-pptx.py ../../exports/mlops-3d-presentation.pptx --expect-slides 16
+python3 ../../presentations/tools/validate-pptx.py ../../exports/mlops-3d-presentation.pptx --expect-slides 17
 ```
 
 `FAST=1 node build.js --preview` — быстрый черновик. Основной пакет в `exports/`: `.pptx`, текст доклада, проверенные источники, контакт-лист и GIF-раскадровка экспонатов.
 
-Нативные 3D-анимации и Morph предназначены для PowerPoint 365 / PowerPoint 2021+. В остальных редакторах показывается PNG-фолбэк.
+## HTML-версия для показа без нового PowerPoint
+
+Собери автономный HTML командой `npm install && npm run build:html` из этой папки. Файл `exports/mlops-interactive-presentation.html` содержит все 17 слайдов и ресурсы внутри себя, поэтому при показе сеть не нужна. GLB-модели проигрывают встроенные циклические анимации и плавно вращаются; их можно поворачивать мышью или пальцем.
+
+Открой файл в актуальном Chrome или Edge. Стрелки ←/→ переключают слайды, пробел включает автопоказ, F — полный экран. Самому получателю HTML ничего устанавливать не требуется.
+
+Нативные 3D-анимации и Morph в PPTX предназначены для PowerPoint 365 / PowerPoint 2021+. В остальных редакторах показывается PNG-фолбэк; автономный HTML — альтернатива для компьютеров со старым PowerPoint.
