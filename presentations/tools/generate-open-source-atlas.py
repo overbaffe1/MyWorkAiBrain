@@ -6,12 +6,14 @@ repository world. No external meshes, images, or runtime dependencies are used.
 """
 from __future__ import annotations
 import math
+import struct
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPACT = "--compact" in __import__("sys").argv
+COMPACT = "--compact" in sys.argv
 QUALITY = 0.30 if COMPACT else 1.0
-OUT = Path("/tmp/inline-atlas.stl") if COMPACT else ROOT / ".github/assets/exhibits/open-source-atlas.stl"
+OUT = ROOT / ".github/assets/exhibits/open-source-atlas-lite.stl" if COMPACT else ROOT / ".github/assets/exhibits/open-source-atlas.stl"
 TRIS: list[tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]] = []
 
 def V(x, y, z): return (float(x), float(y), float(z))
@@ -316,18 +318,17 @@ for lat,lon in (((78,0),(30,-125),(-5,165)) if COMPACT else ((78,0),(30,-125),(-
     ellipsoid(p,(.06,.06,.06),10,6)
     torus(p,.11,.012,axis=sub(p,C),around=18,tube_n=5)
 
-# Normalize on a generous plinth footprint and slightly lift all parts from z=0.
-# Store a canonical ASCII STL: compact but standard, so GitHub's ```stl viewer can parse it.
-# Recompute flat normals and omit degenerate facets.
-lines=["solid myworkaibrain_open_source_atlas"]
-kept=0
+# Recompute flat normals, omit degenerate facets, and write binary STL (50 bytes/triangle).
+facets=[]
 for a,b,c in TRIS:
     n=cross(sub(b,a),sub(c,a)); nl=length(n)
     if nl<1e-10: continue
-    n=mul(n,1/nl); kept+=1
-    lines.append(f"facet normal {n[0]:.3f} {n[1]:.3f} {n[2]:.3f} outer loop vertex {a[0]:.2f} {a[1]:.2f} {a[2]:.2f} vertex {b[0]:.2f} {b[1]:.2f} {b[2]:.2f} vertex {c[0]:.2f} {c[1]:.2f} {c[2]:.2f} endloop endfacet")
-lines.append("endsolid myworkaibrain_open_source_atlas")
+    facets.append((mul(n,1/nl),a,b,c))
 OUT.parent.mkdir(parents=True,exist_ok=True)
-OUT.write_text("\n".join(lines)+"\n",encoding="ascii")
-label=str(OUT.relative_to(ROOT)) if OUT.is_relative_to(ROOT) else str(OUT)
-print(f"Wrote {label}: {kept:,} triangles, {OUT.stat().st_size/1024:.1f} KiB")
+header=b"MyWorkAiBrain | Atlas of Open Source | procedural STL"
+with OUT.open("wb") as f:
+    f.write(header[:80].ljust(80,b" "))
+    f.write(struct.pack("<I",len(facets)))
+    for n,a,b,c in facets:
+        f.write(struct.pack("<12fH",*(n+a+b+c),0))
+print(f"Wrote {OUT.relative_to(ROOT)}: {len(facets):,} triangles, {OUT.stat().st_size/1024:.1f} KiB")
